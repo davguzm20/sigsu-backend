@@ -36,10 +36,13 @@ class SolicitudIntegrityIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.codigo").value(prefix + "000001"));
 
+        String otherBody = "{\"titulo\":\"Falla de impresora\",\"descripcion\":\"No imprime\","
+                + "\"ubicacion\":\"Laboratorio 4\"}";
+
         mockMvc.perform(post("/api/solicitudes")
                         .header(HttpHeaders.AUTHORIZATION, bearer(solicitante))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+                        .content(otherBody))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.codigo").value(prefix + "000002"));
 

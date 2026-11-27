@@ -111,7 +111,7 @@ class EvidenciaServiceTest {
         assertThat(response.getTamanoBytes()).isEqualTo(3L);
         assertThat(response.getArchivoUrl()).isEqualTo(URL);
         assertThat(response.getSolicitudId()).isEqualTo(1);
-        assertThat(response.getCargadoPorId()).isEqualTo(3);
+        assertThat(response.getAutorId()).isEqualTo(3);
     }
 
     private SolicitudEntity solicitud() {

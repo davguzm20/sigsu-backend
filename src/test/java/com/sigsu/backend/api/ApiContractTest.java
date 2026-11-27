@@ -8,6 +8,8 @@ import com.sigsu.backend.auth.entities.UsuarioEntity;
 import com.sigsu.backend.auth.repositories.UsuarioRepository;
 import com.sigsu.backend.auth.services.AuthService;
 import com.sigsu.backend.auth.services.UsuarioService;
+import com.sigsu.backend.calificaciones.services.CalificacionService;
+import com.sigsu.backend.calificaciones.services.RevisionService;
 import com.sigsu.backend.catalogos.services.CatalogoService;
 import com.sigsu.backend.common.configs.CorsConfig;
 import com.sigsu.backend.common.configs.CorsProperties;
@@ -17,6 +19,10 @@ import com.sigsu.backend.common.security.JwtService;
 import com.sigsu.backend.common.security.RestSecurityErrorHandler;
 import com.sigsu.backend.common.security.SecurityConfig;
 import com.sigsu.backend.dashboard.services.DashboardService;
+import com.sigsu.backend.notificaciones.services.NotificacionService;
+import com.sigsu.backend.reaperturas.services.ReaperturaService;
+import com.sigsu.backend.sla.services.FeriadoService;
+import com.sigsu.backend.sla.services.PoliticaService;
 import com.sigsu.backend.solicitudes.services.EvidenciaService;
 import com.sigsu.backend.solicitudes.services.SolicitudService;
 import io.jsonwebtoken.MalformedJwtException;
@@ -79,6 +85,24 @@ class ApiContractTest {
 
     @MockitoBean
     private EvidenciaService evidenciaService;
+
+    @MockitoBean
+    private CalificacionService calificacionService;
+
+    @MockitoBean
+    private RevisionService revisionService;
+
+    @MockitoBean
+    private ReaperturaService reaperturaService;
+
+    @MockitoBean
+    private PoliticaService politicaService;
+
+    @MockitoBean
+    private FeriadoService feriadoService;
+
+    @MockitoBean
+    private NotificacionService notificacionService;
 
     @MockitoBean
     private JwtService jwtService;
@@ -201,7 +225,8 @@ class ApiContractTest {
     @Test
     @DisplayName("API-13 el login público devuelve token, tipo y expiración")
     void returnsTokenOnLogin() throws Exception {
-        UsuarioResponse user = new UsuarioResponse(1, "Ana", "Perez", "ana@sigsu.local", "SOLICITANTE", null, true);
+        UsuarioResponse user = new UsuarioResponse(1, "Ana", "Perez", "ana@sigsu.local", "SOLICITANTE", null, null,
+                true);
         when(authService.login(any(LoginRequest.class)))
                 .thenReturn(new LoginResponse("token-de-prueba", "Bearer", 3_600_000L, user));
 
@@ -268,6 +293,73 @@ class ApiContractTest {
     void rejectsUnknownState() throws Exception {
         mockMvc.perform(get("/api/solicitudes?estado=INVENTADO"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("API-21 el registro público responde sin token")
+    void allowsPublicRegistration() throws Exception {
+        UsuarioResponse user = new UsuarioResponse(7, "Ana", "Perez", "ana@sigsu.local", "SOLICITANTE",
+                "ESTUDIANTE", null, true);
+        when(usuarioService.registrarPublico(any())).thenReturn(user);
+
+        mockMvc.perform(post("/api/auth/registro")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombres\":\"Ana\",\"apellidos\":\"Perez\",\"correo\":\"ana@sigsu.local\","
+                                + "\"contrasena\":\"secreta123\",\"vinculo\":\"ESTUDIANTE\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.rol").value("SOLICITANTE"))
+                .andExpect(jsonPath("$.vinculo").value("ESTUDIANTE"));
+    }
+
+    @Test
+    @DisplayName("API-22 rechaza la política de plazos a un supervisor")
+    @WithMockUser(roles = "SUPERVISOR")
+    void rejectsPolicyAsSupervisor() throws Exception {
+        mockMvc.perform(get("/api/politicas"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("API-23 rechaza el calendario de feriados a un supervisor")
+    @WithMockUser(roles = "SUPERVISOR")
+    void rejectsCalendarAsSupervisor() throws Exception {
+        mockMvc.perform(get("/api/feriados"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("API-24 rechaza la bandeja de revisiones a un técnico")
+    @WithMockUser(roles = "TECNICO")
+    void rejectsReviewsAsTechnician() throws Exception {
+        mockMvc.perform(get("/api/revisiones"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("API-25 rechaza calificar a un supervisor")
+    @WithMockUser(roles = "SUPERVISOR")
+    void rejectsRatingAsSupervisor() throws Exception {
+        mockMvc.perform(post("/api/solicitudes/1/calificacion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nota\":5}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("API-26 rechaza confirmar duplicados a un técnico")
+    @WithMockUser(roles = "TECNICO")
+    void rejectsDuplicateConfirmationAsTechnician() throws Exception {
+        mockMvc.perform(put("/api/solicitudes/1/duplicado")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"solicitudPrincipalId\":2,\"motivo\":\"Mismo reporte\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("API-27 las notificaciones exigen autenticación")
+    void rejectsNotificationsWithoutToken() throws Exception {
+        mockMvc.perform(get("/api/notificaciones"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

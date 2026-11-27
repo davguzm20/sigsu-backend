@@ -5,6 +5,8 @@ import com.sigsu.backend.asignaciones.repositories.AsignacionRepository;
 import com.sigsu.backend.auth.entities.RolEnum;
 import com.sigsu.backend.auth.entities.UsuarioEntity;
 import com.sigsu.backend.auth.repositories.UsuarioRepository;
+import com.sigsu.backend.calificaciones.repositories.CalificacionRepository;
+import com.sigsu.backend.calificaciones.repositories.RevisionRepository;
 import com.sigsu.backend.catalogos.entities.AreaEntity;
 import com.sigsu.backend.catalogos.entities.CategoriaEntity;
 import com.sigsu.backend.catalogos.entities.PrioridadEntity;
@@ -12,20 +14,26 @@ import com.sigsu.backend.catalogos.repositories.AreaRepository;
 import com.sigsu.backend.catalogos.repositories.CategoriaRepository;
 import com.sigsu.backend.catalogos.repositories.PrioridadRepository;
 import com.sigsu.backend.common.security.JwtService;
+import com.sigsu.backend.notificaciones.repositories.NotificacionRepository;
+import com.sigsu.backend.reaperturas.repositories.ReaperturaRepository;
+import com.sigsu.backend.sla.entities.PoliticaEntity;
+import com.sigsu.backend.sla.repositories.PoliticaRepository;
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
+import com.sigsu.backend.solicitudes.entities.TipoCierreEnum;
 import com.sigsu.backend.solicitudes.repositories.EvidenciaRepository;
+import com.sigsu.backend.solicitudes.repositories.HistorialEstadoRepository;
 import com.sigsu.backend.solicitudes.repositories.SolicitudRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.mysql.MySQLContainer;
 import tools.jackson.databind.ObjectMapper;
@@ -86,6 +94,24 @@ abstract class IntegrationTestBase {
     @Autowired
     protected EvidenciaRepository evidenciaRepository;
 
+    @Autowired
+    protected HistorialEstadoRepository historialEstadoRepository;
+
+    @Autowired
+    protected PoliticaRepository politicaRepository;
+
+    @Autowired
+    protected CalificacionRepository calificacionRepository;
+
+    @Autowired
+    protected RevisionRepository revisionRepository;
+
+    @Autowired
+    protected NotificacionRepository notificacionRepository;
+
+    @Autowired
+    protected ReaperturaRepository reaperturaRepository;
+
     @BeforeEach
     void verifiesTestDatabase() {
         assertThat(jdbcTemplate.queryForObject("SELECT DATABASE()", String.class)).isEqualTo(mysqlContainer.getDatabaseName());
@@ -131,6 +157,16 @@ abstract class IntegrationTestBase {
         return prioridadRepository.save(prioridad);
     }
 
+    protected PrioridadEntity prioridad(String codigo) {
+        return prioridadRepository.findByCodigo(codigo)
+                .orElseThrow(() -> new IllegalStateException("Falta la prioridad " + codigo));
+    }
+
+    protected PoliticaEntity politicaVigente() {
+        return politicaRepository.findFirstByOrderByVersionDesc()
+                .orElseThrow(() -> new IllegalStateException("La migración V5 no sembró la política"));
+    }
+
     protected SolicitudEntity createSolicitud(UsuarioEntity solicitante, EstadoSolicitudEnum estado) {
         SolicitudEntity solicitud = new SolicitudEntity();
         solicitud.setCodigo(String.format("SOL-2026-%06d", CODES.incrementAndGet()));
@@ -139,6 +175,11 @@ abstract class IntegrationTestBase {
         solicitud.setTitulo("Solicitud de prueba");
         solicitud.setDescripcion("Descripción de prueba");
         solicitud.setUbicacion("Laboratorio 3");
+        solicitud.setPolitica(politicaVigente());
+        solicitud.setCalendarioVersion(1);
+        if (estado == EstadoSolicitudEnum.CERRADA) {
+            solicitud.setTipoCierre(TipoCierreEnum.RESUELTA);
+        }
         return solicitudRepository.save(solicitud);
     }
 
@@ -147,7 +188,7 @@ abstract class IntegrationTestBase {
         AsignacionEntity asignacion = new AsignacionEntity();
         asignacion.setSolicitud(solicitud);
         asignacion.setTecnico(tecnico);
-        asignacion.setAsignadoPor(supervisor);
+        asignacion.setSupervisor(supervisor);
         asignacion.setAsignadaEn(LocalDateTime.now().minusDays(1));
         asignacion.setFinalizadaEn(finalizadaEn);
         return asignacionRepository.save(asignacion);
@@ -172,4 +213,23 @@ abstract class IntegrationTestBase {
         entityManager.clear();
     }
 
+    protected void setResueltaEn(SolicitudEntity solicitud, LocalDateTime date) {
+        jdbcTemplate.update("UPDATE solicitudes SET resuelta_en = ? WHERE id = ?",
+                Timestamp.valueOf(date), solicitud.getId());
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    protected void setCerradaEn(SolicitudEntity solicitud, LocalDateTime date) {
+        jdbcTemplate.update("UPDATE solicitudes SET cerrada_en = ? WHERE id = ?",
+                Timestamp.valueOf(date), solicitud.getId());
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    protected void setTipoCierre(SolicitudEntity solicitud, String tipoCierre) {
+        jdbcTemplate.update("UPDATE solicitudes SET tipo_cierre = ? WHERE id = ?", tipoCierre, solicitud.getId());
+        entityManager.flush();
+        entityManager.clear();
+    }
 }

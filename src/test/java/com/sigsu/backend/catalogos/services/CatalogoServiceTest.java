@@ -1,7 +1,9 @@
 package com.sigsu.backend.catalogos.services;
 
 import com.sigsu.backend.catalogos.dtos.CatalogoRequest;
+import com.sigsu.backend.catalogos.dtos.CatalogoResponse;
 import com.sigsu.backend.catalogos.dtos.PrioridadRequest;
+import com.sigsu.backend.catalogos.entities.AreaEntity;
 import com.sigsu.backend.catalogos.repositories.AreaRepository;
 import com.sigsu.backend.catalogos.repositories.CategoriaRepository;
 import com.sigsu.backend.catalogos.repositories.PrioridadRepository;
@@ -16,7 +18,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -76,6 +80,20 @@ class CatalogoServiceTest {
                 .hasMessage("Ya existe una prioridad con ese nivel");
 
         verify(prioridadRepository).existsByNivel((byte) 3);
+    }
+
+    @Test
+    @DisplayName("UT-CAT-05 guarda y expone la descripción del catálogo")
+    void savesTheCatalogDescription() {
+        CatalogoRequest request = request("SISTEMAS", "Sistemas");
+        request.setDescripcion("Soporte de software");
+        when(areaRepository.existsByCodigo("SISTEMAS")).thenReturn(false);
+        when(areaRepository.existsByNombre("Sistemas")).thenReturn(false);
+        when(areaRepository.save(any(AreaEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CatalogoResponse response = catalogoService.crearArea(request);
+
+        assertThat(response.getDescripcion()).isEqualTo("Soporte de software");
     }
 
     @Test

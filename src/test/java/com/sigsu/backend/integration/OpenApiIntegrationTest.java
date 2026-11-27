@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class OpenApiIntegrationTest extends IntegrationTestBase {
 
     @Test
-    @DisplayName("API-20 la documentación OpenAPI lista las 36 operaciones con descripción")
+    @DisplayName("API-20 la documentación OpenAPI lista las 52 operaciones con descripción")
     void exposesOpenApi() throws Exception {
         MvcResult result = mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
@@ -23,7 +23,7 @@ class OpenApiIntegrationTest extends IntegrationTestBase {
 
         List<Map<String, Object>> operations = JsonPath.read(result.getResponse().getContentAsString(), "$.paths.*.*");
 
-        assertThat(operations).hasSize(36);
+        assertThat(operations).hasSize(52);
         assertThat(operations).allSatisfy(operation -> assertThat(operation.get("summary")).isNotNull());
     }
 }
