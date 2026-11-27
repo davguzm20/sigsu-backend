@@ -3,6 +3,7 @@ package com.sigsu.backend.auth.services;
 import com.sigsu.backend.auth.dtos.ActualizarUsuarioRequest;
 import com.sigsu.backend.auth.dtos.CambiarRolRequest;
 import com.sigsu.backend.auth.dtos.CrearUsuarioRequest;
+import com.sigsu.backend.auth.dtos.RegistroPublicoRequest;
 import com.sigsu.backend.auth.dtos.UsuarioResponse;
 import com.sigsu.backend.auth.entities.RolEnum;
 import com.sigsu.backend.auth.entities.UsuarioEntity;
@@ -51,6 +52,24 @@ public class UsuarioService {
         user.setCorreo(request.getCorreo());
         user.setPasswordHash(passwordEncoder.encode(request.getContrasena()));
         user.setRol(request.getRol());
+        user.setActivo(true);
+
+        return UsuarioResponse.from(usuarioRepository.save(user));
+    }
+
+    @Transactional
+    public UsuarioResponse registrarPublico(RegistroPublicoRequest request) {
+        if (usuarioRepository.existsByCorreo(request.getCorreo())) {
+            throw new ConflictException(DUPLICATE_EMAIL);
+        }
+
+        UsuarioEntity user = new UsuarioEntity();
+        user.setNombres(request.getNombres());
+        user.setApellidos(request.getApellidos());
+        user.setCorreo(request.getCorreo());
+        user.setPasswordHash(passwordEncoder.encode(request.getContrasena()));
+        user.setRol(RolEnum.SOLICITANTE);
+        user.setVinculo(request.getVinculo());
         user.setActivo(true);
 
         return UsuarioResponse.from(usuarioRepository.save(user));

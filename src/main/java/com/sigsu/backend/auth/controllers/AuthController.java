@@ -2,11 +2,14 @@ package com.sigsu.backend.auth.controllers;
 
 import com.sigsu.backend.auth.dtos.LoginRequest;
 import com.sigsu.backend.auth.dtos.LoginResponse;
+import com.sigsu.backend.auth.dtos.RegistroPublicoRequest;
 import com.sigsu.backend.auth.dtos.UsuarioResponse;
 import com.sigsu.backend.auth.entities.UsuarioEntity;
 import com.sigsu.backend.auth.services.AuthService;
+import com.sigsu.backend.auth.services.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final UsuarioService usuarioService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, UsuarioService usuarioService) {
         this.authService = authService;
+        this.usuarioService = usuarioService;
     }
 
     @PostMapping("/login")
@@ -35,6 +40,12 @@ public class AuthController {
     @Operation(summary = "Devuelve el usuario autenticado")
     public ResponseEntity<UsuarioResponse> getProfile(@AuthenticationPrincipal UsuarioEntity user) {
         return ResponseEntity.ok(authService.getAuthenticatedUser(user));
+    }
+
+    @PostMapping("/registro")
+    @Operation(summary = "Registra una cuenta pública de solicitante con su vínculo")
+    public ResponseEntity<UsuarioResponse> registro(@Valid @RequestBody RegistroPublicoRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.registrarPublico(request));
     }
 
     @PostMapping("/logout")
