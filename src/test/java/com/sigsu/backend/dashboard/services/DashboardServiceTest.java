@@ -4,12 +4,17 @@ import com.sigsu.backend.asignaciones.entities.AsignacionEntity;
 import com.sigsu.backend.asignaciones.repositories.AsignacionRepository;
 import com.sigsu.backend.auth.entities.RolEnum;
 import com.sigsu.backend.auth.entities.UsuarioEntity;
+import com.sigsu.backend.calificaciones.entities.CalificacionEntity;
+import com.sigsu.backend.calificaciones.repositories.CalificacionRepository;
 import com.sigsu.backend.catalogos.entities.CategoriaEntity;
 import com.sigsu.backend.catalogos.entities.PrioridadEntity;
+import com.sigsu.backend.dashboard.dtos.CalificacionResponsableResponse;
 import com.sigsu.backend.dashboard.dtos.DashboardResponse;
 import com.sigsu.backend.dashboard.dtos.IndicadorResponse;
+import com.sigsu.backend.sla.services.SlaService;
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
+import com.sigsu.backend.solicitudes.entities.TipoCierreEnum;
 import com.sigsu.backend.solicitudes.repositories.SolicitudRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,6 +44,12 @@ class DashboardServiceTest {
     @Mock
     private AsignacionRepository asignacionRepository;
 
+    @Mock
+    private CalificacionRepository calificacionRepository;
+
+    @Mock
+    private SlaService slaService;
+
     @InjectMocks
     private DashboardService dashboardService;
 
@@ -55,41 +66,49 @@ class DashboardServiceTest {
         assertThat(response.getVencidas()).isZero();
         assertThat(response.getPorcentajeResuelto()).isZero();
         assertThat(response.getTiempoPromedioAtencionHoras()).isZero();
-        assertThat(response.getPorCategoria()).isEmpty();
-        assertThat(response.getPorPrioridad()).isEmpty();
-        assertThat(response.getPorResponsable()).isEmpty();
+        assertThat(response.getCalificacionPromedio()).isNull();
+        assertThat(response.getTotalCalificaciones()).isZero();
+        assertThat(response.getTotalAtendidas()).isZero();
+        assertThat(response.getTotalCalificadas()).isZero();
+        assertThat(response.getPorcentajeParticipacion()).isNull();
+        assertThat(response.getCalificacionPorResponsable()).isEmpty();
     }
 
     @Test
-    @DisplayName("UT-DSH-02 cuenta pendientes y atendidas por estado")
+    @DisplayName("UT-DSH-02 pendientes y atendidas siguen la definición de la ERS")
     void countsPendingAndAttended() {
+        SolicitudEntity resolved = solicitud(1, EstadoSolicitudEnum.RESUELTA);
+        SolicitudEntity closed = solicitud(2, EstadoSolicitudEnum.CERRADA);
+        closed.setTipoCierre(TipoCierreEnum.RESUELTA);
+        SolicitudEntity duplicate = solicitud(3, EstadoSolicitudEnum.CERRADA);
+        duplicate.setTipoCierre(TipoCierreEnum.DUPLICADA);
+
         when(solicitudRepository.findAll(anySpecification(), any(Sort.class))).thenReturn(List.of(
-                solicitud(1, EstadoSolicitudEnum.REGISTRADA),
-                solicitud(2, EstadoSolicitudEnum.EN_EVALUACION),
-                solicitud(3, EstadoSolicitudEnum.ASIGNADA),
-                solicitud(4, EstadoSolicitudEnum.EN_ATENCION),
-                solicitud(5, EstadoSolicitudEnum.RESUELTA),
-                solicitud(6, EstadoSolicitudEnum.CERRADA)));
+                solicitud(4, EstadoSolicitudEnum.REGISTRADA),
+                solicitud(5, EstadoSolicitudEnum.EN_EVALUACION),
+                solicitud(6, EstadoSolicitudEnum.ASIGNADA),
+                solicitud(7, EstadoSolicitudEnum.EN_ATENCION),
+                resolved,
+                closed,
+                duplicate));
 
         DashboardResponse response = dashboardService.build(null, null, null, null);
 
         assertThat(response.getTotal()).isEqualTo(6);
-        assertThat(response.getPendientes()).isEqualTo(5);
-        assertThat(response.getAtendidas()).isEqualTo(3);
+        assertThat(response.getPendientes()).isEqualTo(4);
+        assertThat(response.getAtendidas()).isEqualTo(2);
+        assertThat(response.getTotalAtendidas()).isEqualTo(2);
         assertThat(response.getPorcentajeResuelto()).isEqualTo(33.3);
     }
 
     @Test
-    @DisplayName("UT-DSH-03 solo cuenta como vencida la abierta con plazo pasado")
-    void countsOnlyOpenOverdueRequests() {
+    @DisplayName("UT-DSH-03 usa el vencimiento calculado y excluye duplicadas")
+    void countsCalculatedOverdueRequests() {
         SolicitudEntity open = solicitud(1, EstadoSolicitudEnum.EN_ATENCION);
-        open.setFechaLimite(LocalDateTime.now().minusHours(1));
-        SolicitudEntity closed = solicitud(2, EstadoSolicitudEnum.CERRADA);
-        closed.setFechaLimite(LocalDateTime.now().minusHours(1));
-        SolicitudEntity withoutDeadline = solicitud(3, EstadoSolicitudEnum.REGISTRADA);
-
-        when(solicitudRepository.findAll(anySpecification(), any(Sort.class)))
-                .thenReturn(List.of(open, closed, withoutDeadline));
+        SolicitudEntity duplicate = solicitud(2, EstadoSolicitudEnum.CERRADA);
+        duplicate.setTipoCierre(TipoCierreEnum.DUPLICADA);
+        when(solicitudRepository.findAll(anySpecification(), any(Sort.class))).thenReturn(List.of(open, duplicate));
+        when(slaService.vencida(open)).thenReturn(true);
 
         DashboardResponse response = dashboardService.build(null, null, null, null);
 
@@ -97,29 +116,51 @@ class DashboardServiceTest {
     }
 
     @Test
-    @DisplayName("UT-DSH-04 calcula porcentaje resuelto y promedio de atención")
-    void calculatesResolvedPercentageAndAverageTime() {
-        LocalDateTime base = LocalDateTime.of(2026, 11, 1, 8, 0);
+    @DisplayName("UT-DSH-04 promedia la atención en horas hábiles")
+    void averagesBusinessHours() {
         SolicitudEntity first = solicitud(1, EstadoSolicitudEnum.RESUELTA);
-        creadoEn(first, base);
-        first.setResueltaEn(base.plusHours(10));
+        first.setResueltaEn(LocalDateTime.now());
         SolicitudEntity second = solicitud(2, EstadoSolicitudEnum.CERRADA);
-        creadoEn(second, base);
-        second.setResueltaEn(base.plusHours(20));
-
-        when(solicitudRepository.findAll(anySpecification(), any(Sort.class))).thenReturn(List.of(
-                first, second,
-                solicitud(3, EstadoSolicitudEnum.REGISTRADA),
-                solicitud(4, EstadoSolicitudEnum.EN_ATENCION)));
+        second.setTipoCierre(TipoCierreEnum.RESUELTA);
+        second.setResueltaEn(LocalDateTime.now());
+        when(solicitudRepository.findAll(anySpecification(), any(Sort.class))).thenReturn(List.of(first, second));
+        when(slaService.horasHabilesTranscurridas(first)).thenReturn(3.0);
+        when(slaService.horasHabilesTranscurridas(second)).thenReturn(5.0);
 
         DashboardResponse response = dashboardService.build(null, null, null, null);
 
-        assertThat(response.getPorcentajeResuelto()).isEqualTo(50.0);
-        assertThat(response.getTiempoPromedioAtencionHoras()).isEqualTo(15.0);
+        assertThat(response.getTiempoPromedioAtencionHoras()).isEqualTo(4.0);
     }
 
     @Test
-    @DisplayName("UT-DSH-05 agrupa por categoría, prioridad y responsable")
+    @DisplayName("UT-DSH-05 calcula promedio, total y participación de las calificaciones")
+    void calculatesQualityIndicators() {
+        SolicitudEntity first = solicitud(1, EstadoSolicitudEnum.RESUELTA);
+        SolicitudEntity second = solicitud(2, EstadoSolicitudEnum.CERRADA);
+        second.setTipoCierre(TipoCierreEnum.RESUELTA);
+        UsuarioEntity ana = tecnico(10, "Ana", "Perez");
+
+        when(solicitudRepository.findAll(anySpecification(), any(Sort.class))).thenReturn(List.of(first, second));
+        when(asignacionRepository.findBySolicitudIdInAndFinalizadaEnIsNull(anyList()))
+                .thenReturn(List.of(asignacion(first, ana), asignacion(second, ana)));
+        when(calificacionRepository.findBySolicitudIdInOrderByCreadoEnAscIdAsc(anyList()))
+                .thenReturn(List.of(calificacion(first, (byte) 5), calificacion(second, (byte) 3)));
+
+        DashboardResponse response = dashboardService.build(null, null, null, null);
+
+        assertThat(response.getCalificacionPromedio()).isEqualTo(4.0);
+        assertThat(response.getTotalCalificaciones()).isEqualTo(2);
+        assertThat(response.getTotalCalificadas()).isEqualTo(2);
+        assertThat(response.getPorcentajeParticipacion()).isEqualTo(100.0);
+        assertThat(response.getCalificacionPorResponsable())
+                .extracting(CalificacionResponsableResponse::getTecnicoId,
+                        CalificacionResponsableResponse::getTotalCalificaciones,
+                        CalificacionResponsableResponse::getPromedio)
+                .containsExactly(tuple(10, 2L, 4.0));
+    }
+
+    @Test
+    @DisplayName("UT-DSH-06 agrupa por categoría, prioridad y responsable sin duplicadas")
     void groupsByCategoryPriorityAndResponsible() {
         CategoriaEntity redes = categoria(1, "Redes");
         CategoriaEntity soporte = categoria(2, "Soporte");
@@ -137,10 +178,13 @@ class DashboardServiceTest {
         SolicitudEntity third = solicitud(3, EstadoSolicitudEnum.REGISTRADA);
         third.setCategoria(soporte);
         third.setPrioridad(media);
-        SolicitudEntity fourth = solicitud(4, EstadoSolicitudEnum.REGISTRADA);
+        SolicitudEntity duplicate = solicitud(4, EstadoSolicitudEnum.CERRADA);
+        duplicate.setCategoria(soporte);
+        duplicate.setPrioridad(media);
+        duplicate.setTipoCierre(TipoCierreEnum.DUPLICADA);
 
         when(solicitudRepository.findAll(anySpecification(), any(Sort.class)))
-                .thenReturn(List.of(first, second, third, fourth));
+                .thenReturn(List.of(first, second, third, duplicate));
         when(asignacionRepository.findBySolicitudIdInAndFinalizadaEnIsNull(anyList())).thenReturn(List.of(
                 asignacion(first, ana), asignacion(second, ana), asignacion(third, luis)));
 
@@ -170,10 +214,6 @@ class DashboardServiceTest {
         solicitud.setUbicacion("Ubicación");
         solicitud.setEstado(estado);
         return solicitud;
-    }
-
-    private void creadoEn(SolicitudEntity solicitud, LocalDateTime date) {
-        ReflectionTestUtils.setField(solicitud, "creadoEn", date);
     }
 
     private CategoriaEntity categoria(Integer id, String nombre) {
@@ -209,8 +249,15 @@ class DashboardServiceTest {
         AsignacionEntity asignacion = new AsignacionEntity();
         asignacion.setSolicitud(solicitud);
         asignacion.setTecnico(tecnico);
-        asignacion.setAsignadoPor(tecnico);
+        asignacion.setSupervisor(tecnico);
         asignacion.setAsignadaEn(LocalDateTime.now());
         return asignacion;
+    }
+
+    private CalificacionEntity calificacion(SolicitudEntity solicitud, byte nota) {
+        CalificacionEntity calificacion = new CalificacionEntity();
+        calificacion.setSolicitud(solicitud);
+        calificacion.setNota(nota);
+        return calificacion;
     }
 }
