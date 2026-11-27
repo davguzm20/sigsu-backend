@@ -1,6 +1,8 @@
 # Casos de prueba
 
-Fecha de ejecución: 14/11/2026. Ambientes: local con JDK 21 y MySQL 8.4 en Testcontainers, y GitHub Actions con JDK 21 (Temurin) y MySQL 8.4 en Testcontainers. Resultado: 96 pruebas ejecutadas, 96 pasaron y 0 fallaron. Evidencia: `target/surefire-reports/` y la corrida de CI https://github.com/davguzm20/sigsu-backend/actions/runs/43572208754, ejecutada por `.github/workflows/ci-backend.yml` con `./mvnw -B clean verify` en 1 minuto 2 segundos.
+Fecha de ejecución: 27/11/2026. Ambientes: local con JDK 21 y MySQL 8.4 en Testcontainers, y arranque contra la base recreada de Clever Cloud con Flyway de V1 a V6 y `ddl-auto: validate`. Resultado: 200 pruebas ejecutadas, 200 pasaron y 0 fallaron (136 unitarias, 26 de API y 38 de integración). Evidencia: `target/surefire-reports/` y la salida de `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./mvnw -B clean test`.
+
+La corrida anterior del 14/11/2026 dejó 96 pruebas en verde con la corrida de CI https://github.com/davguzm20/sigsu-backend/actions/runs/43572208754.
 
 ## Unitarias
 
@@ -31,7 +33,7 @@ Fecha de ejecución: 14/11/2026. Ambientes: local con JDK 21 y MySQL 8.4 en Test
 |---|---|---|---|---|---|
 | UT-ASG-01 | Asignación de una solicitud sin categoría | Verificar que no se puede asignar una solicitud sin categoría. | Solicitud sin categoría; técnico válido | El sistema rechaza la asignación porque la solicitud no tiene categoría (422). | Pasó |
 | UT-ASG-02 | Asignación de una solicitud sin área | Verificar que no se puede asignar una solicitud sin área. | Solicitud sin área; técnico válido | El sistema rechaza la asignación porque la solicitud no tiene área (422). | Pasó |
-| UT-ASG-03 | Segunda asignación activa | Verificar que no se permite una segunda asignación activa. | Solicitud con asignación activa; segundo técnico | El sistema rechaza la segunda asignación y conserva una sola asignación activa (409). | Pasó |
+| UT-ASG-03 | Primera asignación | Verificar que la primera asignación deja la solicitud en `ASIGNADA`. | Solicitud `EN_EVALUACION`; técnico activo; supervisor | La asignación se guarda, la solicitud pasa a `ASIGNADA` y se registra el historial. | Pasó |
 | UT-ASG-04 | Asignación de una solicitud inexistente | Verificar que una solicitud inexistente responde 404. | `solicitudId=9999` | El sistema responde que la solicitud no existe (404). | Pasó |
 | UT-ASG-05 | Asignación de un técnico inexistente | Verificar que un técnico inexistente responde 404. | `tecnicoId=9999` | El sistema responde que el técnico no existe (404). | Pasó |
 | UT-ASG-06 | Asignación de un usuario sin rol de técnico | Verificar que solo un usuario con rol de técnico puede ser asignado. | Usuario con rol SOLICITANTE | El sistema rechaza la asignación porque el usuario no tiene el rol de técnico (422). | Pasó |
@@ -137,7 +139,7 @@ Fecha de ejecución: 14/11/2026. Ambientes: local con JDK 21 y MySQL 8.4 en Test
 | INT-08 | Dashboard con datos reales | Verificar los nueve indicadores con datos persistidos. | Solicitudes en distintos estados, categorías, prioridades y responsables. | El dashboard devuelve los nueve indicadores con sus valores. | Pasó |
 | INT-09 | Subida válida a Cloudinary | Verificar la subida de una evidencia válida. | `POST /api/solicitudes/{id}/evidencias`; PNG válido; almacenamiento simulado. | La subida devuelve una URL dentro de `sigsu/evidencias`. | Pasó |
 | INT-10 | PNG falso en Cloudinary | Verificar el rechazo de un archivo que no es una imagen. | `POST /api/solicitudes/{id}/evidencias`; `falso.png` con texto; almacenamiento simulado. | El sistema rechaza el PNG falso y no guarda la evidencia (502). | Pasó |
-| INT-11 | Migraciones Flyway | Verificar que las migraciones se aplican sobre una base vacía. | Base MySQL 8.4 vacía; migraciones `V1` a `V3`. | Flyway aplica V1 a V3 sobre una base vacía y Hibernate valida el esquema. | Pasó |
+| INT-11 | Migraciones Flyway | Verificar que las migraciones se aplican sobre una base vacía. | Base MySQL 8.4 vacía; migraciones `V1` a `V6`. | Flyway aplica V1 a V6 sobre una base vacía y Hibernate valida el esquema. | Pasó |
 | INT-12 | Filtro JWT con seguridad real | Verificar el filtro JWT con la cadena de seguridad completa. | `GET /api/auth/perfil` con token válido y con token inválido. | El token válido autentica la petición y el inválido responde 401. | Pasó |
 
 ## API
@@ -163,4 +165,63 @@ Fecha de ejecución: 14/11/2026. Ambientes: local con JDK 21 y MySQL 8.4 en Test
 | API-17 | Alta de usuario con contraseña de 7 caracteres | Verificar el mínimo de la contraseña. | `POST /api/usuarios`; contraseña de 7 caracteres; token de administrador. | El sistema rechaza la contraseña porque no cumple el mínimo (400). | Pasó |
 | API-18 | Listado con estado inexistente | Verificar el rechazo de un estado no válido. | `GET /api/solicitudes?estado=INVENTADO`; token válido. | El sistema rechaza el estado porque no existe (400). | Pasó |
 | API-19 | Evidencia con extensión .txt | Verificar el rechazo de una extensión no permitida. | `POST /api/solicitudes/{id}/evidencias`; archivo `evidencia.txt`; token de solicitante. | El sistema rechaza la evidencia porque la extensión no está permitida (422). | Pasó |
-| API-20 | Documento OpenAPI | Verificar que la documentación lista todas las operaciones. | `GET /v3/api-docs`; sin token. | El documento OpenAPI lista las 36 operaciones con su descripción. | Pasó |
+| API-20 | Documento OpenAPI | Verificar que la documentación lista todas las operaciones. | `GET /v3/api-docs`; sin token. | El documento OpenAPI lista las 52 operaciones con su descripción. | Pasó |
+
+
+## Sesión S13 (27/11/2026)
+
+La implementación de la ERS 1.2 agregó los siguientes grupos. Todos se ejecutaron en la corrida de 200 pruebas.
+
+### Plazos, políticas y calendario
+
+| ID | Título | Resultado esperado | Estado |
+|---|---|---|---|
+| UT-SLA-01 | Caso de HU-30 | Viernes 26/06/2026 a las 16:00 con cuatro horas hábiles y el lunes 29/06 feriado vence el martes 30/06 a las 11:00. | Pasó |
+| UT-SLA-02 a UT-SLA-10 | Aritmética hábil | Fuera de horario, pausa del mediodía, suma de tramos, revisión de 24 horas, regla por categoría, vencimiento y regla ausente. | Pasó |
+| UT-POL-01 a UT-POL-06 | Políticas | Versión `max + 1`, administrador autenticado, política incompleta, horas no positivas, horario inválido y versión vigente. | Pasó |
+| UT-FER-01 a UT-FER-06 | Calendario | Alta de versión, `DELETE` semántico, fecha inexistente, calendario vacío y fechas repetidas. | Pasó |
+| INT-21 | Plazo de HU-30 | El detalle devuelve `limiteRevision` y `limiteResolucion` calculados con el feriado. | Pasó |
+| INT-22 | Clasificación | Pasa a `EN_EVALUACION`, registra historial y recalcula el límite con la prioridad elegida. | Pasó |
+| INT-23 | Versiones | Una política nueva no cambia el plazo de las solicitudes viejas; la base conserva `politica_id` y `calendario_version`. | Pasó |
+| INT-24 | Política incompleta | Responde 400. | Pasó |
+| INT-25 | Calendario | El administrador consulta y crea versiones; el supervisor recibe 403. | Pasó |
+
+### Registro público y duplicados
+
+| ID | Título | Resultado esperado | Estado |
+|---|---|---|---|
+| UT-DUP-01 a UT-DUP-10 | Normalización y vínculo | Tildes, puntuación, espacios, coincidencia, autorreferencia, otro dueño, principal duplicada, otro asunto, ciclo y cierre. | Pasó |
+| UT-USR-09 y UT-USR-10 | Registro público | Fuerza `SOLICITANTE`, conserva el vínculo y rechaza el correo repetido. | Pasó |
+| INT-15 e INT-16 | Registro público | 201 con rol `SOLICITANTE` aunque se envíe otro rol; 409 con correo repetido. | Pasó |
+| INT-17 a INT-20 | Prevención | 409 con `codigo`, `solicitudExistenteId` y `solicitudExistenteCodigo`; normaliza y no bloquea ubicaciones, solicitantes ni solicitudes cerradas distintas. | Pasó |
+
+### Calidad, avisos y dashboard
+
+| ID | Título | Resultado esperado | Estado |
+|---|---|---|---|
+| UT-CAL-01 a UT-CAL-09 | Calificación | Dueño, ventana de 168 horas, bloqueo en reapertura, exclusión de duplicadas y nota baja con revisión. | Pasó |
+| UT-REV-01 a UT-REV-06 | Revisión | 16 horas hábiles, una sola tarea abierta, cierre con causa y acción. | Pasó |
+| UT-NOT-01 a UT-NOT-08 | Avisos | Solo el destinatario, lectura propia y deduplicación por `claveEvento`. | Pasó |
+| INT-27 a INT-31 | Flujo de calidad | Nota baja con revisión y aviso, privacidad, edición con historial y rechazo fuera de plazo o en duplicadas. | Pasó |
+| UT-DSH-01 a UT-DSH-06 | Dashboard | Pendientes, atendidas, vencidas, promedio hábil, satisfacción y participación. | Pasó |
+| INT-08 e INT-26 | Dashboard con datos | Excluye duplicadas y devuelve `null` cuando no hay calificaciones o atendidas. | Pasó |
+
+### Reapertura, reasignación y duplicado
+
+| ID | Título | Resultado esperado | Estado |
+|---|---|---|---|
+| UT-REA-01 a UT-REA-07 | Reapertura | Solo el dueño en `RESUELTA`, una pendiente, aprobación con copia y rechazo con motivo. | Pasó |
+| INT-32 | Aprobar | Conserva solución y técnico anterior, vuelve a `EN_ATENCION` y exige una nueva solución. | Pasó |
+| INT-33 | Rechazar | Mantiene `RESUELTA` y permite cerrar con `tipoCierre = RESUELTA`. | Pasó |
+| INT-34 | Cierre bloqueado | Una reapertura pendiente impide cerrar. | Pasó |
+| INT-35 | Reasignación | Conserva estado y `limiteResolucion`. | Pasó |
+| INT-36 e INT-37 | Duplicado | Cierra con `tipoCierre = DUPLICADA`, excluye del dashboard y rechaza autorreferencia o principal ajena. | Pasó |
+
+### API
+
+| ID | Título | Resultado esperado | Estado |
+|---|---|---|---|
+| API-21 | Registro público | Responde 201 sin token. | Pasó |
+| API-22 y API-23 | Administración | El supervisor recibe 403 en políticas y feriados. | Pasó |
+| API-24 y API-25 | Calidad | El técnico recibe 403 en revisiones y el supervisor en calificación. | Pasó |
+| API-26 y API-27 | Duplicado y avisos | El técnico recibe 403 al confirmar duplicados; los avisos exigen autenticación. | Pasó |

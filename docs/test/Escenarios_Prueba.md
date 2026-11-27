@@ -10,7 +10,12 @@
 | ESC-06 | Resolución y cierre | Un técnico registra la solución y marca resuelta; el supervisor revisa y cierra. |
 | ESC-07 | Dashboard | Un supervisor consulta los indicadores y los filtra por fecha, categoría y prioridad. |
 | ESC-08 | Administración | Un administrador gestiona usuarios, roles, categorías, prioridades, estados y áreas. |
-| ESC-09 | Vigencia | El sistema muestra cuánto tiempo puede estar una solicitud en cada estado y el tiempo estimado de solución. |
-| ESC-10 | Duplicados | Al revisar una solicitud, el supervisor ve las demás solicitudes del mismo solicitante. |
-| ESC-11 | Calificación | El solicitante califica la calidad del servicio después de que la solicitud se resuelve o se cierra. |
+| ESC-09 | Vigencia | El sistema calcula el límite del estado actual y el de resolución con horas hábiles, feriados y la política guardada en la solicitud. |
+| ESC-10 | Duplicados | Un envío idéntico devuelve 409 y el supervisor confirma la principal para cerrar la duplicada. |
+| ESC-11 | Calificación | El solicitante califica del 1 al 5 dentro de las 168 horas y una nota baja genera una revisión de 16 horas hábiles. |
+| ESC-12 | Registro público | Un visitante crea su cuenta con nombres, apellidos, correo, contraseña y vínculo; el sistema siempre asigna `SOLICITANTE`. |
+| ESC-13 | Calendario y política | El administrador crea versiones inmutables de la política y del calendario; las solicitudes viejas conservan las suyas. |
+| ESC-14 | Reapertura | El dueño pide la reapertura de una resuelta y el supervisor la aprueba o rechaza con motivo. |
+| ESC-15 | Notificaciones | Cada destinatario consulta solo sus avisos y los marca como leídos. |
+| ESC-16 | Reasignación | El supervisor reasigna un caso en `ASIGNADA` o `EN_ATENCION` sin cambiar estado ni plazos. |
 
