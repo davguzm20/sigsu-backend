@@ -1,5 +1,6 @@
 package com.sigsu.backend.common.exceptions;
 
+import com.sigsu.backend.common.time.Tiempo;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +33,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request, List.of());
     }
 
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidRequest(InvalidRequestException ex,
+                                                                 HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request, List.of());
+    }
+
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ApiErrorResponse> handleBusinessRule(BusinessRuleException ex, HttpServletRequest request) {
         return build(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage(), request, List.of());
@@ -40,6 +47,23 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ApiErrorResponse> handleConflict(ConflictException ex, HttpServletRequest request) {
         return build(HttpStatus.CONFLICT, ex.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(SolicitudDuplicadaException.class)
+    public ResponseEntity<SolicitudDuplicadaErrorResponse> handleSolicitudDuplicada(SolicitudDuplicadaException ex,
+                                                                                    HttpServletRequest request) {
+        SolicitudDuplicadaErrorResponse error = new SolicitudDuplicadaErrorResponse(
+                Tiempo.aLima(Tiempo.ahoraUtc()),
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI(),
+                "SOLICITUD_DUPLICADA",
+                ex.getSolicitudExistenteId(),
+                ex.getSolicitudExistenteCodigo(),
+                List.of());
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
