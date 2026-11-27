@@ -24,3 +24,7 @@ cloudinary:
 
 cors:
   allowed-origins: http://localhost:5173
+
+sigsu:
+  notificaciones:
+    retraso-inicial-ms: 3600000
