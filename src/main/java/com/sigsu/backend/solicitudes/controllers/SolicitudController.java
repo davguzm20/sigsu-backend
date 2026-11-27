@@ -1,8 +1,10 @@
 package com.sigsu.backend.solicitudes.controllers;
 
 import com.sigsu.backend.auth.entities.UsuarioEntity;
+import com.sigsu.backend.common.exceptions.SolicitudDuplicadaErrorResponse;
 import com.sigsu.backend.solicitudes.dtos.CambiarEstadoRequest;
 import com.sigsu.backend.solicitudes.dtos.ClasificarSolicitudRequest;
+import com.sigsu.backend.solicitudes.dtos.ConfirmarDuplicadoRequest;
 import com.sigsu.backend.solicitudes.dtos.CrearSeguimientoRequest;
 import com.sigsu.backend.solicitudes.dtos.CrearSolicitudRequest;
 import com.sigsu.backend.solicitudes.dtos.EvidenciaResponse;
@@ -13,6 +15,11 @@ import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.services.EvidenciaService;
 import com.sigsu.backend.solicitudes.services.SolicitudService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -48,6 +55,24 @@ public class SolicitudController {
     @PostMapping
     @PreAuthorize("hasRole('SOLICITANTE')")
     @Operation(summary = "Registra una solicitud")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Solicitud registrada"),
+            @ApiResponse(responseCode = "409", description = "Solicitud activa duplicada del mismo solicitante",
+                    content = @Content(schema = @Schema(implementation = SolicitudDuplicadaErrorResponse.class),
+                            examples = @ExampleObject(name = "solicitudDuplicada", value = """
+                                    {
+                                      "timestamp": "2026-11-27T10:15:30-05:00",
+                                      "status": 409,
+                                      "error": "Conflict",
+                                      "message": "Ya existe una solicitud activa con el mismo título y ubicación",
+                                      "path": "/api/solicitudes",
+                                      "codigo": "SOLICITUD_DUPLICADA",
+                                      "solicitudExistenteId": 12,
+                                      "solicitudExistenteCodigo": "SOL-2026-000012",
+                                      "details": []
+                                    }
+                                    """)))
+    })
     public ResponseEntity<SolicitudResponse> register(@Valid @RequestBody CrearSolicitudRequest request,
                                                       @AuthenticationPrincipal UsuarioEntity user) {
         return ResponseEntity.status(HttpStatus.CREATED).body(solicitudService.register(request, user));
@@ -85,10 +110,20 @@ public class SolicitudController {
 
     @PutMapping("/{id}/clasificacion")
     @PreAuthorize("hasRole('SUPERVISOR')")
-    @Operation(summary = "Clasifica la solicitud con categoría, prioridad, área y plazo")
+    @Operation(summary = "Clasifica la solicitud con categoría, prioridad y área")
     public ResponseEntity<SolicitudResponse> clasificar(@PathVariable Integer id,
-                                                        @Valid @RequestBody ClasificarSolicitudRequest request) {
-        return ResponseEntity.ok(solicitudService.clasificar(id, request));
+                                                        @Valid @RequestBody ClasificarSolicitudRequest request,
+                                                        @AuthenticationPrincipal UsuarioEntity user) {
+        return ResponseEntity.ok(solicitudService.clasificar(id, request, user));
+    }
+
+    @PutMapping("/{id}/duplicado")
+    @PreAuthorize("hasRole('SUPERVISOR')")
+    @Operation(summary = "Confirma la solicitud principal y cierra la duplicada")
+    public ResponseEntity<SolicitudResponse> confirmarDuplicado(@PathVariable Integer id,
+                                                                @Valid @RequestBody ConfirmarDuplicadoRequest request,
+                                                                @AuthenticationPrincipal UsuarioEntity user) {
+        return ResponseEntity.ok(solicitudService.confirmarDuplicado(id, request, user));
     }
 
     @PutMapping("/{id}/estado")
