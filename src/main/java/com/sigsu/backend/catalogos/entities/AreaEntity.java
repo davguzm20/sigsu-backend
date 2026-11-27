@@ -29,6 +29,9 @@ public class AreaEntity {
     @Column(name = "nombre", nullable = false, length = 100, unique = true)
     private String nombre;
 
+    @Column(name = "descripcion", length = 150)
+    private String descripcion;
+
     @Column(name = "activo", nullable = false)
     private Boolean activo = true;
 
@@ -58,6 +61,14 @@ public class AreaEntity {
 
     public void setNombre(String nombre) {
         this.nombre = nombre;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     public Boolean getActivo() {

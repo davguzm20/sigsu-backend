@@ -29,6 +29,9 @@ public class PrioridadEntity {
     @Column(name = "nombre", nullable = false, length = 100, unique = true)
     private String nombre;
 
+    @Column(name = "descripcion", length = 150)
+    private String descripcion;
+
     @Column(name = "nivel", nullable = false)
     private Byte nivel;
 
@@ -61,6 +64,14 @@ public class PrioridadEntity {
 
     public void setNombre(String nombre) {
         this.nombre = nombre;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     public Byte getNivel() {

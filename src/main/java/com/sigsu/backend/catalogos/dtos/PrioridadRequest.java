@@ -19,6 +19,9 @@ public class PrioridadRequest {
     @Min(value = 1, message = "El nivel debe ser mayor que cero")
     private Integer nivel;
 
+    @Size(max = 150, message = "La descripción no puede superar los 150 caracteres")
+    private String descripcion;
+
     private Boolean activo;
 
     public PrioridadRequest() {
@@ -46,6 +49,14 @@ public class PrioridadRequest {
 
     public void setNivel(Integer nivel) {
         this.nivel = nivel;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     public Boolean getActivo() {

@@ -67,6 +67,7 @@ public class CatalogoService {
         AreaEntity area = new AreaEntity();
         area.setCodigo(request.getCodigo());
         area.setNombre(request.getNombre());
+        area.setDescripcion(request.getDescripcion());
         area.setActivo(request.getActivo() == null || request.getActivo());
 
         return CatalogoResponse.from(areaRepository.save(area));
@@ -84,6 +85,7 @@ public class CatalogoService {
         CategoriaEntity categoria = new CategoriaEntity();
         categoria.setCodigo(request.getCodigo());
         categoria.setNombre(request.getNombre());
+        categoria.setDescripcion(request.getDescripcion());
         categoria.setActivo(request.getActivo() == null || request.getActivo());
 
         return CatalogoResponse.from(categoriaRepository.save(categoria));
@@ -105,6 +107,7 @@ public class CatalogoService {
         prioridad.setCodigo(request.getCodigo());
         prioridad.setNombre(request.getNombre());
         prioridad.setNivel(request.getNivel().byteValue());
+        prioridad.setDescripcion(request.getDescripcion());
         prioridad.setActivo(request.getActivo() == null || request.getActivo());
 
         return CatalogoResponse.from(prioridadRepository.save(prioridad));
@@ -117,6 +120,7 @@ public class CatalogoService {
 
         area.setCodigo(request.getCodigo());
         area.setNombre(request.getNombre());
+        area.setDescripcion(request.getDescripcion());
         if (request.getActivo() != null) {
             area.setActivo(request.getActivo());
         }
@@ -131,6 +135,7 @@ public class CatalogoService {
 
         categoria.setCodigo(request.getCodigo());
         categoria.setNombre(request.getNombre());
+        categoria.setDescripcion(request.getDescripcion());
         if (request.getActivo() != null) {
             categoria.setActivo(request.getActivo());
         }
@@ -146,6 +151,7 @@ public class CatalogoService {
         prioridad.setCodigo(request.getCodigo());
         prioridad.setNombre(request.getNombre());
         prioridad.setNivel(request.getNivel().byteValue());
+        prioridad.setDescripcion(request.getDescripcion());
         if (request.getActivo() != null) {
             prioridad.setActivo(request.getActivo());
         }

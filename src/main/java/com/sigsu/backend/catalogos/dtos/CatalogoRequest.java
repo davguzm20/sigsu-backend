@@ -13,6 +13,9 @@ public class CatalogoRequest {
     @Size(max = 100, message = "El nombre no puede superar los 100 caracteres")
     private String nombre;
 
+    @Size(max = 150, message = "La descripción no puede superar los 150 caracteres")
+    private String descripcion;
+
     private Boolean activo;
 
     public CatalogoRequest() {
@@ -32,6 +35,14 @@ public class CatalogoRequest {
 
     public void setNombre(String nombre) {
         this.nombre = nombre;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     public Boolean getActivo() {

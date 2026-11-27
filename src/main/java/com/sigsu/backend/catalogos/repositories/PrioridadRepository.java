@@ -12,6 +12,8 @@ public interface PrioridadRepository extends JpaRepository<PrioridadEntity, Inte
 
     Optional<PrioridadEntity> findByIdAndActivoTrue(Integer id);
 
+    Optional<PrioridadEntity> findByCodigo(String codigo);
+
     boolean existsByCodigo(String codigo);
 
     boolean existsByNombre(String nombre);

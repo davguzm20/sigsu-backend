@@ -3,12 +3,9 @@ package com.sigsu.backend.catalogos.entities;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -32,9 +29,8 @@ public class CategoriaEntity {
     @Column(name = "nombre", nullable = false, length = 100, unique = true)
     private String nombre;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "area_predeterminada_id")
-    private AreaEntity areaPredeterminada;
+    @Column(name = "descripcion", length = 150)
+    private String descripcion;
 
     @Column(name = "activo", nullable = false)
     private Boolean activo = true;
@@ -67,12 +63,12 @@ public class CategoriaEntity {
         this.nombre = nombre;
     }
 
-    public AreaEntity getAreaPredeterminada() {
-        return areaPredeterminada;
+    public String getDescripcion() {
+        return descripcion;
     }
 
-    public void setAreaPredeterminada(AreaEntity areaPredeterminada) {
-        this.areaPredeterminada = areaPredeterminada;
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     public Boolean getActivo() {
