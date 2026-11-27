@@ -4,6 +4,7 @@ import com.sigsu.backend.auth.entities.UsuarioEntity;
 import com.sigsu.backend.catalogos.entities.AreaEntity;
 import com.sigsu.backend.catalogos.entities.CategoriaEntity;
 import com.sigsu.backend.catalogos.entities.PrioridadEntity;
+import com.sigsu.backend.sla.entities.PoliticaEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -51,6 +52,21 @@ public class SolicitudEntity {
     @JoinColumn(name = "area_id")
     private AreaEntity area;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "politica_id", nullable = false)
+    private PoliticaEntity politica;
+
+    @Column(name = "calendario_version", nullable = false)
+    private Integer calendarioVersion;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "solicitud_principal_id")
+    private SolicitudEntity solicitudPrincipal;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_cierre", length = 20)
+    private TipoCierreEnum tipoCierre;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "estado", nullable = false, length = 20)
     private EstadoSolicitudEnum estado;
@@ -66,9 +82,6 @@ public class SolicitudEntity {
 
     @Column(name = "solucion", columnDefinition = "TEXT")
     private String solucion;
-
-    @Column(name = "fecha_limite")
-    private LocalDateTime fechaLimite;
 
     @Column(name = "resuelta_en")
     private LocalDateTime resueltaEn;
@@ -128,6 +141,38 @@ public class SolicitudEntity {
         this.area = area;
     }
 
+    public PoliticaEntity getPolitica() {
+        return politica;
+    }
+
+    public void setPolitica(PoliticaEntity politica) {
+        this.politica = politica;
+    }
+
+    public Integer getCalendarioVersion() {
+        return calendarioVersion;
+    }
+
+    public void setCalendarioVersion(Integer calendarioVersion) {
+        this.calendarioVersion = calendarioVersion;
+    }
+
+    public SolicitudEntity getSolicitudPrincipal() {
+        return solicitudPrincipal;
+    }
+
+    public void setSolicitudPrincipal(SolicitudEntity solicitudPrincipal) {
+        this.solicitudPrincipal = solicitudPrincipal;
+    }
+
+    public TipoCierreEnum getTipoCierre() {
+        return tipoCierre;
+    }
+
+    public void setTipoCierre(TipoCierreEnum tipoCierre) {
+        this.tipoCierre = tipoCierre;
+    }
+
     public EstadoSolicitudEnum getEstado() {
         return estado;
     }
@@ -174,14 +219,6 @@ public class SolicitudEntity {
 
     public void setResueltaEn(LocalDateTime resueltaEn) {
         this.resueltaEn = resueltaEn;
-    }
-
-    public LocalDateTime getFechaLimite() {
-        return fechaLimite;
-    }
-
-    public void setFechaLimite(LocalDateTime fechaLimite) {
-        this.fechaLimite = fechaLimite;
     }
 
     public LocalDateTime getCerradaEn() {

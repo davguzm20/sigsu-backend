@@ -162,6 +162,9 @@
 					<environmentVariables>
 						<SPRING_PROFILES_ACTIVE>test</SPRING_PROFILES_ACTIVE>
 					</environmentVariables>
+					<systemPropertyVariables>
+						<user.timezone>UTC</user.timezone>
+					</systemPropertyVariables>
 				</configuration>
 			</plugin>
 		</plugins>

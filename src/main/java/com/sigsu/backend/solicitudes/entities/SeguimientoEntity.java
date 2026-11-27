@@ -33,8 +33,8 @@ public class SeguimientoEntity {
     private SolicitudEntity solicitud;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "creado_por_id", nullable = false)
-    private UsuarioEntity creadoPor;
+    @JoinColumn(name = "autor_id", nullable = false)
+    private UsuarioEntity autor;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo", nullable = false, length = 20)
@@ -59,12 +59,12 @@ public class SeguimientoEntity {
         this.solicitud = solicitud;
     }
 
-    public UsuarioEntity getCreadoPor() {
-        return creadoPor;
+    public UsuarioEntity getAutor() {
+        return autor;
     }
 
-    public void setCreadoPor(UsuarioEntity creadoPor) {
-        this.creadoPor = creadoPor;
+    public void setAutor(UsuarioEntity autor) {
+        this.autor = autor;
     }
 
     public TipoSeguimientoEnum getTipo() {

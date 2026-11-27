@@ -1,12 +1,16 @@
 package com.sigsu.backend.solicitudes.dtos;
 
 import com.sigsu.backend.asignaciones.entities.AsignacionEntity;
+import com.sigsu.backend.calificaciones.dtos.CalificacionItemResponse;
+import com.sigsu.backend.calificaciones.entities.CalificacionEntity;
 import com.sigsu.backend.catalogos.entities.AreaEntity;
 import com.sigsu.backend.catalogos.entities.CategoriaEntity;
 import com.sigsu.backend.catalogos.entities.PrioridadEntity;
+import com.sigsu.backend.common.time.Tiempo;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 public class SolicitudResponse {
 
@@ -18,6 +22,7 @@ public class SolicitudResponse {
     private final String ubicacion;
     private final Integer solicitanteId;
     private final String solicitanteNombre;
+    private final String vinculoSolicitante;
     private final Integer categoriaId;
     private final String categoriaNombre;
     private final Integer prioridadId;
@@ -27,18 +32,27 @@ public class SolicitudResponse {
     private final Integer responsableId;
     private final String responsableNombre;
     private final String solucion;
-    private final LocalDateTime fechaLimite;
-    private final LocalDateTime resueltaEn;
-    private final LocalDateTime cerradaEn;
-    private final LocalDateTime creadoEn;
-    private final LocalDateTime actualizadoEn;
+    private final OffsetDateTime limiteRevision;
+    private final OffsetDateTime limiteResolucion;
+    private final String tipoCierre;
+    private final Integer solicitudPrincipalId;
+    private final String solicitudPrincipalCodigo;
+    private final CalificacionItemResponse calificacion;
+    private final Boolean reaperturaPendiente;
+    private final OffsetDateTime resueltaEn;
+    private final OffsetDateTime cerradaEn;
+    private final OffsetDateTime creadoEn;
+    private final OffsetDateTime actualizadoEn;
 
-    public SolicitudResponse(Integer id, String codigo, String estado, String titulo, String descripcion, String ubicacion,
-                             Integer solicitanteId, String solicitanteNombre, Integer categoriaId, String categoriaNombre,
-                             Integer prioridadId, String prioridadNombre, Integer areaId, String areaNombre,
-                             Integer responsableId, String responsableNombre, String solucion, LocalDateTime fechaLimite,
-                             LocalDateTime resueltaEn, LocalDateTime cerradaEn, LocalDateTime creadoEn,
-                             LocalDateTime actualizadoEn) {
+    public SolicitudResponse(Integer id, String codigo, String estado, String titulo, String descripcion,
+                             String ubicacion, Integer solicitanteId, String solicitanteNombre, String vinculoSolicitante,
+                             Integer categoriaId, String categoriaNombre, Integer prioridadId, String prioridadNombre,
+                             Integer areaId, String areaNombre, Integer responsableId, String responsableNombre,
+                             String solucion, OffsetDateTime limiteRevision, OffsetDateTime limiteResolucion,
+                             String tipoCierre, Integer solicitudPrincipalId, String solicitudPrincipalCodigo,
+                             CalificacionItemResponse calificacion, Boolean reaperturaPendiente,
+                             OffsetDateTime resueltaEn, OffsetDateTime cerradaEn, OffsetDateTime creadoEn,
+                             OffsetDateTime actualizadoEn) {
         this.id = id;
         this.codigo = codigo;
         this.estado = estado;
@@ -47,6 +61,7 @@ public class SolicitudResponse {
         this.ubicacion = ubicacion;
         this.solicitanteId = solicitanteId;
         this.solicitanteNombre = solicitanteNombre;
+        this.vinculoSolicitante = vinculoSolicitante;
         this.categoriaId = categoriaId;
         this.categoriaNombre = categoriaNombre;
         this.prioridadId = prioridadId;
@@ -56,17 +71,26 @@ public class SolicitudResponse {
         this.responsableId = responsableId;
         this.responsableNombre = responsableNombre;
         this.solucion = solucion;
-        this.fechaLimite = fechaLimite;
+        this.limiteRevision = limiteRevision;
+        this.limiteResolucion = limiteResolucion;
+        this.tipoCierre = tipoCierre;
+        this.solicitudPrincipalId = solicitudPrincipalId;
+        this.solicitudPrincipalCodigo = solicitudPrincipalCodigo;
+        this.calificacion = calificacion;
+        this.reaperturaPendiente = reaperturaPendiente;
         this.resueltaEn = resueltaEn;
         this.cerradaEn = cerradaEn;
         this.creadoEn = creadoEn;
         this.actualizadoEn = actualizadoEn;
     }
 
-    public static SolicitudResponse from(SolicitudEntity solicitud, AsignacionEntity asignacion) {
+    public static SolicitudResponse from(SolicitudEntity solicitud, AsignacionEntity asignacion,
+                                         LocalDateTime limiteRevision, LocalDateTime limiteResolucion,
+                                         CalificacionEntity calificacion, boolean reaperturaPendiente) {
         CategoriaEntity categoria = solicitud.getCategoria();
         PrioridadEntity prioridad = solicitud.getPrioridad();
         AreaEntity area = solicitud.getArea();
+        SolicitudEntity principal = solicitud.getSolicitudPrincipal();
 
         return new SolicitudResponse(
                 solicitud.getId(),
@@ -77,6 +101,7 @@ public class SolicitudResponse {
                 solicitud.getUbicacion(),
                 solicitud.getSolicitante().getId(),
                 solicitud.getSolicitante().getNombres() + " " + solicitud.getSolicitante().getApellidos(),
+                solicitud.getSolicitante().getVinculo() == null ? null : solicitud.getSolicitante().getVinculo().name(),
                 categoria == null ? null : categoria.getId(),
                 categoria == null ? null : categoria.getNombre(),
                 prioridad == null ? null : prioridad.getId(),
@@ -84,13 +109,20 @@ public class SolicitudResponse {
                 area == null ? null : area.getId(),
                 area == null ? null : area.getNombre(),
                 asignacion == null ? null : asignacion.getTecnico().getId(),
-                asignacion == null ? null : asignacion.getTecnico().getNombres() + " " + asignacion.getTecnico().getApellidos(),
+                asignacion == null ? null
+                        : asignacion.getTecnico().getNombres() + " " + asignacion.getTecnico().getApellidos(),
                 solicitud.getSolucion(),
-                solicitud.getFechaLimite(),
-                solicitud.getResueltaEn(),
-                solicitud.getCerradaEn(),
-                solicitud.getCreadoEn(),
-                solicitud.getActualizadoEn());
+                Tiempo.aLima(limiteRevision),
+                Tiempo.aLima(limiteResolucion),
+                solicitud.getTipoCierre() == null ? null : solicitud.getTipoCierre().name(),
+                principal == null ? null : principal.getId(),
+                principal == null ? null : principal.getCodigo(),
+                calificacion == null ? null : CalificacionItemResponse.from(calificacion),
+                reaperturaPendiente,
+                Tiempo.aLima(solicitud.getResueltaEn()),
+                Tiempo.aLima(solicitud.getCerradaEn()),
+                Tiempo.aLima(solicitud.getCreadoEn()),
+                Tiempo.aLima(solicitud.getActualizadoEn()));
     }
 
     public Integer getId() {
@@ -123,6 +155,10 @@ public class SolicitudResponse {
 
     public String getSolicitanteNombre() {
         return solicitanteNombre;
+    }
+
+    public String getVinculoSolicitante() {
+        return vinculoSolicitante;
     }
 
     public Integer getCategoriaId() {
@@ -161,23 +197,47 @@ public class SolicitudResponse {
         return solucion;
     }
 
-    public LocalDateTime getFechaLimite() {
-        return fechaLimite;
+    public OffsetDateTime getLimiteRevision() {
+        return limiteRevision;
     }
 
-    public LocalDateTime getResueltaEn() {
+    public OffsetDateTime getLimiteResolucion() {
+        return limiteResolucion;
+    }
+
+    public String getTipoCierre() {
+        return tipoCierre;
+    }
+
+    public Integer getSolicitudPrincipalId() {
+        return solicitudPrincipalId;
+    }
+
+    public String getSolicitudPrincipalCodigo() {
+        return solicitudPrincipalCodigo;
+    }
+
+    public CalificacionItemResponse getCalificacion() {
+        return calificacion;
+    }
+
+    public Boolean getReaperturaPendiente() {
+        return reaperturaPendiente;
+    }
+
+    public OffsetDateTime getResueltaEn() {
         return resueltaEn;
     }
 
-    public LocalDateTime getCerradaEn() {
+    public OffsetDateTime getCerradaEn() {
         return cerradaEn;
     }
 
-    public LocalDateTime getCreadoEn() {
+    public OffsetDateTime getCreadoEn() {
         return creadoEn;
     }
 
-    public LocalDateTime getActualizadoEn() {
+    public OffsetDateTime getActualizadoEn() {
         return actualizadoEn;
     }
 }

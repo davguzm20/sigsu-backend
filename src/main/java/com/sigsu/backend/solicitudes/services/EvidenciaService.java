@@ -57,7 +57,7 @@ public class EvidenciaService {
         EvidenciaEntity evidencia = new EvidenciaEntity();
         evidencia.setSolicitud(solicitud);
         evidencia.setSeguimiento(seguimiento);
-        evidencia.setCargadoPor(user);
+        evidencia.setAutor(user);
         evidencia.setNombreArchivo(archivo.getOriginalFilename());
         evidencia.setTipoMime(archivo.getContentType());
         evidencia.setTamanoBytes(archivo.getSize());

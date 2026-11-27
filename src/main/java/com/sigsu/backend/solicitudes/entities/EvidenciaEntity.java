@@ -35,8 +35,8 @@ public class EvidenciaEntity {
     private SeguimientoEntity seguimiento;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "cargado_por_id", nullable = false)
-    private UsuarioEntity cargadoPor;
+    @JoinColumn(name = "autor_id", nullable = false)
+    private UsuarioEntity autor;
 
     @Column(name = "nombre_archivo", nullable = false, length = 250)
     private String nombreArchivo;
@@ -74,12 +74,12 @@ public class EvidenciaEntity {
         this.seguimiento = seguimiento;
     }
 
-    public UsuarioEntity getCargadoPor() {
-        return cargadoPor;
+    public UsuarioEntity getAutor() {
+        return autor;
     }
 
-    public void setCargadoPor(UsuarioEntity cargadoPor) {
-        this.cargadoPor = cargadoPor;
+    public void setAutor(UsuarioEntity autor) {
+        this.autor = autor;
     }
 
     public String getNombreArchivo() {

@@ -1,26 +1,27 @@
 package com.sigsu.backend.solicitudes.dtos;
 
+import com.sigsu.backend.common.time.Tiempo;
 import com.sigsu.backend.solicitudes.entities.HistorialEstadoEntity;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 public class HistorialEstadoResponse {
 
     private final Integer id;
     private final String estadoOrigen;
     private final String estadoDestino;
-    private final Integer cambiadoPorId;
-    private final String cambiadoPorNombre;
-    private final LocalDateTime cambiadoEn;
+    private final Integer actorId;
+    private final String actorNombre;
+    private final OffsetDateTime cambiadoEn;
     private final String observacion;
 
-    public HistorialEstadoResponse(Integer id, String estadoOrigen, String estadoDestino, Integer cambiadoPorId,
-                                   String cambiadoPorNombre, LocalDateTime cambiadoEn, String observacion) {
+    public HistorialEstadoResponse(Integer id, String estadoOrigen, String estadoDestino, Integer actorId,
+                                   String actorNombre, OffsetDateTime cambiadoEn, String observacion) {
         this.id = id;
         this.estadoOrigen = estadoOrigen;
         this.estadoDestino = estadoDestino;
-        this.cambiadoPorId = cambiadoPorId;
-        this.cambiadoPorNombre = cambiadoPorNombre;
+        this.actorId = actorId;
+        this.actorNombre = actorNombre;
         this.cambiadoEn = cambiadoEn;
         this.observacion = observacion;
     }
@@ -30,9 +31,9 @@ public class HistorialEstadoResponse {
                 historial.getId(),
                 historial.getEstadoOrigen() == null ? null : historial.getEstadoOrigen().name(),
                 historial.getEstadoDestino().name(),
-                historial.getCambiadoPor().getId(),
-                historial.getCambiadoPor().getNombres() + " " + historial.getCambiadoPor().getApellidos(),
-                historial.getCambiadoEn(),
+                historial.getActor().getId(),
+                historial.getActor().getNombres() + " " + historial.getActor().getApellidos(),
+                Tiempo.aLima(historial.getCambiadoEn()),
                 historial.getObservacion());
     }
 
@@ -48,15 +49,15 @@ public class HistorialEstadoResponse {
         return estadoDestino;
     }
 
-    public Integer getCambiadoPorId() {
-        return cambiadoPorId;
+    public Integer getActorId() {
+        return actorId;
     }
 
-    public String getCambiadoPorNombre() {
-        return cambiadoPorNombre;
+    public String getActorNombre() {
+        return actorNombre;
     }
 
-    public LocalDateTime getCambiadoEn() {
+    public OffsetDateTime getCambiadoEn() {
         return cambiadoEn;
     }
 

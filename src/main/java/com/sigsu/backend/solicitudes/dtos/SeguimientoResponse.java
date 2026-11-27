@@ -1,25 +1,26 @@
 package com.sigsu.backend.solicitudes.dtos;
 
+import com.sigsu.backend.common.time.Tiempo;
 import com.sigsu.backend.solicitudes.entities.SeguimientoEntity;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 public class SeguimientoResponse {
 
     private final Integer id;
     private final String tipo;
     private final String contenido;
-    private final Integer creadoPorId;
-    private final String creadoPorNombre;
-    private final LocalDateTime creadoEn;
+    private final Integer autorId;
+    private final String autorNombre;
+    private final OffsetDateTime creadoEn;
 
-    public SeguimientoResponse(Integer id, String tipo, String contenido, Integer creadoPorId, String creadoPorNombre,
-                               LocalDateTime creadoEn) {
+    public SeguimientoResponse(Integer id, String tipo, String contenido, Integer autorId, String autorNombre,
+                               OffsetDateTime creadoEn) {
         this.id = id;
         this.tipo = tipo;
         this.contenido = contenido;
-        this.creadoPorId = creadoPorId;
-        this.creadoPorNombre = creadoPorNombre;
+        this.autorId = autorId;
+        this.autorNombre = autorNombre;
         this.creadoEn = creadoEn;
     }
 
@@ -28,9 +29,9 @@ public class SeguimientoResponse {
                 seguimiento.getId(),
                 seguimiento.getTipo().name(),
                 seguimiento.getContenido(),
-                seguimiento.getCreadoPor().getId(),
-                seguimiento.getCreadoPor().getNombres() + " " + seguimiento.getCreadoPor().getApellidos(),
-                seguimiento.getCreadoEn());
+                seguimiento.getAutor().getId(),
+                seguimiento.getAutor().getNombres() + " " + seguimiento.getAutor().getApellidos(),
+                Tiempo.aLima(seguimiento.getCreadoEn()));
     }
 
     public Integer getId() {
@@ -45,15 +46,15 @@ public class SeguimientoResponse {
         return contenido;
     }
 
-    public Integer getCreadoPorId() {
-        return creadoPorId;
+    public Integer getAutorId() {
+        return autorId;
     }
 
-    public String getCreadoPorNombre() {
-        return creadoPorNombre;
+    public String getAutorNombre() {
+        return autorNombre;
     }
 
-    public LocalDateTime getCreadoEn() {
+    public OffsetDateTime getCreadoEn() {
         return creadoEn;
     }
 }

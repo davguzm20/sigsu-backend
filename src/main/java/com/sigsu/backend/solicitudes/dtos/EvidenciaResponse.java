@@ -1,8 +1,9 @@
 package com.sigsu.backend.solicitudes.dtos;
 
+import com.sigsu.backend.common.time.Tiempo;
 import com.sigsu.backend.solicitudes.entities.EvidenciaEntity;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 public class EvidenciaResponse {
 
@@ -13,13 +14,13 @@ public class EvidenciaResponse {
     private final String tipoMime;
     private final Long tamanoBytes;
     private final String archivoUrl;
-    private final Integer cargadoPorId;
-    private final String cargadoPorNombre;
-    private final LocalDateTime creadoEn;
+    private final Integer autorId;
+    private final String autorNombre;
+    private final OffsetDateTime creadoEn;
 
     public EvidenciaResponse(Integer id, Integer solicitudId, Integer seguimientoId, String nombreArchivo,
-                             String tipoMime, Long tamanoBytes, String archivoUrl, Integer cargadoPorId,
-                             String cargadoPorNombre, LocalDateTime creadoEn) {
+                             String tipoMime, Long tamanoBytes, String archivoUrl, Integer autorId,
+                             String autorNombre, OffsetDateTime creadoEn) {
         this.id = id;
         this.solicitudId = solicitudId;
         this.seguimientoId = seguimientoId;
@@ -27,8 +28,8 @@ public class EvidenciaResponse {
         this.tipoMime = tipoMime;
         this.tamanoBytes = tamanoBytes;
         this.archivoUrl = archivoUrl;
-        this.cargadoPorId = cargadoPorId;
-        this.cargadoPorNombre = cargadoPorNombre;
+        this.autorId = autorId;
+        this.autorNombre = autorNombre;
         this.creadoEn = creadoEn;
     }
 
@@ -41,9 +42,9 @@ public class EvidenciaResponse {
                 evidencia.getTipoMime(),
                 evidencia.getTamanoBytes(),
                 evidencia.getArchivoUrl(),
-                evidencia.getCargadoPor().getId(),
-                evidencia.getCargadoPor().getNombres() + " " + evidencia.getCargadoPor().getApellidos(),
-                evidencia.getCreadoEn());
+                evidencia.getAutor().getId(),
+                evidencia.getAutor().getNombres() + " " + evidencia.getAutor().getApellidos(),
+                Tiempo.aLima(evidencia.getCreadoEn()));
     }
 
     public Integer getId() {
@@ -74,15 +75,15 @@ public class EvidenciaResponse {
         return archivoUrl;
     }
 
-    public Integer getCargadoPorId() {
-        return cargadoPorId;
+    public Integer getAutorId() {
+        return autorId;
     }
 
-    public String getCargadoPorNombre() {
-        return cargadoPorNombre;
+    public String getAutorNombre() {
+        return autorNombre;
     }
 
-    public LocalDateTime getCreadoEn() {
+    public OffsetDateTime getCreadoEn() {
         return creadoEn;
     }
 }

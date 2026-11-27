@@ -45,6 +45,10 @@ public class UsuarioEntity {
     @Column(name = "rol", nullable = false, length = 20)
     private RolEnum rol;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "vinculo", length = 20)
+    private VinculoEnum vinculo;
+
     @Column(name = "activo", nullable = false)
     private Boolean activo = true;
 
@@ -102,6 +106,14 @@ public class UsuarioEntity {
 
     public void setRol(RolEnum rol) {
         this.rol = rol;
+    }
+
+    public VinculoEnum getVinculo() {
+        return vinculo;
+    }
+
+    public void setVinculo(VinculoEnum vinculo) {
+        this.vinculo = vinculo;
     }
 
     public Boolean getActivo() {

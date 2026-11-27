@@ -32,8 +32,8 @@ public class AsignacionEntity {
     private UsuarioEntity tecnico;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "asignado_por_id", nullable = false)
-    private UsuarioEntity asignadoPor;
+    @JoinColumn(name = "supervisor_id", nullable = false)
+    private UsuarioEntity supervisor;
 
     @Column(name = "asignada_en", nullable = false)
     private LocalDateTime asignadaEn;
@@ -61,12 +61,12 @@ public class AsignacionEntity {
         this.tecnico = tecnico;
     }
 
-    public UsuarioEntity getAsignadoPor() {
-        return asignadoPor;
+    public UsuarioEntity getSupervisor() {
+        return supervisor;
     }
 
-    public void setAsignadoPor(UsuarioEntity asignadoPor) {
-        this.asignadoPor = asignadoPor;
+    public void setSupervisor(UsuarioEntity supervisor) {
+        this.supervisor = supervisor;
     }
 
     public LocalDateTime getAsignadaEn() {

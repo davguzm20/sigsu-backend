@@ -1,6 +1,7 @@
 package com.sigsu.backend.solicitudes.dtos;
 
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
+import com.sigsu.backend.solicitudes.entities.TipoCierreEnum;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -13,6 +14,10 @@ public class CambiarEstadoRequest {
     private String observacion;
 
     private String solucion;
+
+    private TipoCierreEnum tipoCierre;
+
+    private Integer solicitudPrincipalId;
 
     public CambiarEstadoRequest() {
     }
@@ -39,5 +44,21 @@ public class CambiarEstadoRequest {
 
     public void setSolucion(String solucion) {
         this.solucion = solucion;
+    }
+
+    public TipoCierreEnum getTipoCierre() {
+        return tipoCierre;
+    }
+
+    public void setTipoCierre(TipoCierreEnum tipoCierre) {
+        this.tipoCierre = tipoCierre;
+    }
+
+    public Integer getSolicitudPrincipalId() {
+        return solicitudPrincipalId;
+    }
+
+    public void setSolicitudPrincipalId(Integer solicitudPrincipalId) {
+        this.solicitudPrincipalId = solicitudPrincipalId;
     }
 }

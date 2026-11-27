@@ -37,8 +37,8 @@ public class HistorialEstadoEntity {
     private EstadoSolicitudEnum estadoDestino;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "cambiado_por_id", nullable = false)
-    private UsuarioEntity cambiadoPor;
+    @JoinColumn(name = "actor_id", nullable = false)
+    private UsuarioEntity actor;
 
     @Column(name = "cambiado_en", nullable = false)
     private LocalDateTime cambiadoEn;
@@ -74,12 +74,12 @@ public class HistorialEstadoEntity {
         this.estadoDestino = estadoDestino;
     }
 
-    public UsuarioEntity getCambiadoPor() {
-        return cambiadoPor;
+    public UsuarioEntity getActor() {
+        return actor;
     }
 
-    public void setCambiadoPor(UsuarioEntity cambiadoPor) {
-        this.cambiadoPor = cambiadoPor;
+    public void setActor(UsuarioEntity actor) {
+        this.actor = actor;
     }
 
     public LocalDateTime getCambiadoEn() {

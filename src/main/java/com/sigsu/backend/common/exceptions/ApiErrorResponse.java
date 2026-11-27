@@ -1,11 +1,13 @@
 package com.sigsu.backend.common.exceptions;
 
-import java.time.LocalDateTime;
+import com.sigsu.backend.common.time.Tiempo;
+
+import java.time.OffsetDateTime;
 import java.util.List;
 
 public class ApiErrorResponse {
 
-    private final LocalDateTime timestamp;
+    private final OffsetDateTime timestamp;
     private final int status;
     private final String error;
     private final String message;
@@ -13,7 +15,7 @@ public class ApiErrorResponse {
     private final List<String> details;
 
     public ApiErrorResponse(int status, String error, String message, String path, List<String> details) {
-        this.timestamp = LocalDateTime.now();
+        this.timestamp = Tiempo.aLima(Tiempo.ahoraUtc());
         this.status = status;
         this.error = error;
         this.message = message;
@@ -21,7 +23,7 @@ public class ApiErrorResponse {
         this.details = details;
     }
 
-    public LocalDateTime getTimestamp() {
+    public OffsetDateTime getTimestamp() {
         return timestamp;
     }
 
