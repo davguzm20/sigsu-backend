@@ -3,9 +3,11 @@ package com.sigsu.backend.auth.services;
 import com.sigsu.backend.auth.dtos.ActualizarUsuarioRequest;
 import com.sigsu.backend.auth.dtos.CambiarRolRequest;
 import com.sigsu.backend.auth.dtos.CrearUsuarioRequest;
+import com.sigsu.backend.auth.dtos.RegistroPublicoRequest;
 import com.sigsu.backend.auth.dtos.UsuarioResponse;
 import com.sigsu.backend.auth.entities.RolEnum;
 import com.sigsu.backend.auth.entities.UsuarioEntity;
+import com.sigsu.backend.auth.entities.VinculoEnum;
 import com.sigsu.backend.auth.repositories.UsuarioRepository;
 import com.sigsu.backend.catalogos.repositories.AreaRepository;
 import com.sigsu.backend.common.exceptions.BusinessRuleException;
@@ -53,6 +55,44 @@ class UsuarioServiceTest {
         when(usuarioRepository.existsByCorreo("ana@sigsu.local")).thenReturn(true);
 
         assertThatThrownBy(() -> usuarioService.registrar(request))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("Ya existe un usuario registrado con ese correo");
+
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("UT-USR-09 el registro público siempre crea un SOLICITANTE con vínculo")
+    void publicRegistrationForcesSolicitanteRole() {
+        RegistroPublicoRequest request = new RegistroPublicoRequest();
+        request.setNombres("Ana");
+        request.setApellidos("Perez");
+        request.setCorreo("ana@sigsu.local");
+        request.setContrasena("secreta123");
+        request.setVinculo(VinculoEnum.ESTUDIANTE);
+        when(usuarioRepository.existsByCorreo("ana@sigsu.local")).thenReturn(false);
+        when(passwordEncoder.encode("secreta123")).thenReturn("$2a$10$hash");
+        when(usuarioRepository.save(any(UsuarioEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        UsuarioResponse response = usuarioService.registrarPublico(request);
+
+        assertThat(response.getRol()).isEqualTo("SOLICITANTE");
+        assertThat(response.getVinculo()).isEqualTo("ESTUDIANTE");
+    }
+
+    @Test
+    @DisplayName("UT-USR-10 el registro público rechaza un correo existente")
+    void publicRegistrationRejectsDuplicateEmail() {
+        RegistroPublicoRequest request = new RegistroPublicoRequest();
+        request.setNombres("Ana");
+        request.setApellidos("Perez");
+        request.setCorreo("ana@sigsu.local");
+        request.setContrasena("secreta123");
+        request.setVinculo(VinculoEnum.DOCENTE);
+        when(usuarioRepository.existsByCorreo("ana@sigsu.local")).thenReturn(true);
+
+        assertThatThrownBy(() -> usuarioService.registrarPublico(request))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("Ya existe un usuario registrado con ese correo");
 
