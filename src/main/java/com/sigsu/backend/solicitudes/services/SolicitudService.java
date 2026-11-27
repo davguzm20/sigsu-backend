@@ -79,7 +79,7 @@ public class SolicitudService {
     private static final String ASSIGNED_TECHNICIAN_REQUIRED = "Solo el técnico asignado puede mover la solicitud";
     private static final String CLASSIFICATION_STATE = "Solo se puede clasificar una solicitud registrada o en evaluación";
     private static final String EXTENDED_DEADLINE = "La reclasificación no puede extender el plazo de resolución";
-    private static final String PENDING_REOPENING = "La solicitud tiene una reapertura pendiente; decídala antes de cerrar";
+    private static final String PENDING_REOPENING = "Decida la reapertura pendiente antes de cerrar";
     private static final String DUPLICATE_CLOSE_WITHOUT_PRINCIPAL = "El cierre de una solicitud abierta exige una solicitud principal";
     private static final String DUPLICATE_TYPE_REQUIRED = "El cierre de una solicitud abierta exige el tipo de cierre DUPLICADA";
     private static final String RESOLVED_TYPE_REQUIRED = "Una solicitud resuelta se cierra con el tipo de cierre RESUELTA";

@@ -25,7 +25,7 @@ public class TimeConfig {
         return args -> {
             ZoneId zona = ZoneId.systemDefault();
             if (!ZoneOffset.UTC.equals(zona)) {
-                LOGGER.warn("La JVM está en la zona {}; los instantes se guardan en UTC con el reloj del sistema", zona);
+                LOGGER.warn("La JVM está en la zona {} y los instantes se guardan en UTC con el reloj del sistema", zona);
             }
         };
     }

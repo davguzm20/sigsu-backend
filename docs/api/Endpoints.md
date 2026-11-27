@@ -104,17 +104,17 @@ La confirmación por el supervisor exige una principal del mismo solicitante y d
 
 - El horario hábil es de lunes a viernes, de 08:00 a 12:00 y de 13:00 a 17:00, en `America/Lima`.
 - Se guardan instantes en UTC y se presentan con offset `-05:00`.
-- La política activa es la de mayor `version` con `vigenteDesde <= ahora`; no existe una columna `activa`.
+- La política activa es la de mayor `version` con `vigenteDesde <= ahora`, y no existe una columna `activa`.
 - Cada solicitud guarda `politicaId` y `calendarioVersion` al registrarse. Una política o un calendario nuevos solo afectan a las solicitudes nuevas.
-- `limiteRevision` es el vencimiento del estado actual; en `RESUELTA` es el plazo de revisión de 24 horas hábiles.
+- `limiteRevision` es el vencimiento del estado actual, y en `RESUELTA` es el plazo de revisión de 24 horas hábiles.
 - `limiteResolucion` suma los cuatro primeros tramos desde el registro. Antes de clasificar se aplica `MEDIA`.
 - `CERRADA` no tiene plazo.
 
 ## Satisfacción y participación
 
 - `calificacionPromedio` es `null` cuando no hay calificaciones y se muestra con un decimal cuando existe al menos una.
-- `totalCalificaciones` cuenta las solicitudes con nota vigente; cada solicitud aporta solo su última fila.
-- `porcentajeParticipacion` es `null` cuando `totalAtendidas` es cero; si hay atendidas y ninguna calificación, vale `0.0`.
+- `totalCalificaciones` cuenta las solicitudes con nota vigente y cada solicitud aporta solo su última fila.
+- `porcentajeParticipacion` es `null` cuando `totalAtendidas` es cero y vale `0.0` si hay atendidas y ninguna calificación.
 - `calificacionPorResponsable` agrupa por el técnico que resolvió y usa la nota vigente.
 - Las solicitudes con `tipoCierre = DUPLICADA` se excluyen de todos los indicadores.
 

@@ -309,7 +309,7 @@ class SolicitudServiceTest {
         assertThatThrownBy(() -> solicitudService.cambiarEstado(1, request(EstadoSolicitudEnum.CERRADA),
                 user(RolEnum.SUPERVISOR)))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessage("La solicitud tiene una reapertura pendiente; decídala antes de cerrar");
+                .hasMessage("Decida la reapertura pendiente antes de cerrar");
     }
 
     @Test

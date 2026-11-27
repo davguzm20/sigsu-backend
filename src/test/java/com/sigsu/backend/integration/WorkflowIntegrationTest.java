@@ -112,7 +112,7 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
                         .content("{\"estado\":\"CERRADA\"}"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.message")
-                        .value("La solicitud tiene una reapertura pendiente; decídala antes de cerrar"));
+                        .value("Decida la reapertura pendiente antes de cerrar"));
     }
 
     @Test

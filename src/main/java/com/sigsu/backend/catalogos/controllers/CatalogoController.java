@@ -57,7 +57,7 @@ public class CatalogoController {
 
     @PutMapping("/categorias/{id}")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    @Operation(summary = "Actualiza una categoría; con activo en falso la desactiva")
+    @Operation(summary = "Actualiza una categoría o la desactiva")
     public ResponseEntity<CatalogoResponse> actualizarCategoria(@PathVariable Integer id,
                                                                 @Valid @RequestBody CatalogoRequest request) {
         return ResponseEntity.ok(catalogoService.actualizarCategoria(id, request));
@@ -80,7 +80,7 @@ public class CatalogoController {
 
     @PutMapping("/prioridades/{id}")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    @Operation(summary = "Actualiza una prioridad; con activo en falso la desactiva")
+    @Operation(summary = "Actualiza una prioridad o la desactiva")
     public ResponseEntity<CatalogoResponse> actualizarPrioridad(@PathVariable Integer id,
                                                                 @Valid @RequestBody PrioridadRequest request) {
         return ResponseEntity.ok(catalogoService.actualizarPrioridad(id, request));
@@ -103,7 +103,7 @@ public class CatalogoController {
 
     @PutMapping("/areas/{id}")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    @Operation(summary = "Actualiza un área; con activo en falso la desactiva")
+    @Operation(summary = "Actualiza un área o la desactiva")
     public ResponseEntity<CatalogoResponse> actualizarArea(@PathVariable Integer id,
                                                            @Valid @RequestBody CatalogoRequest request) {
         return ResponseEntity.ok(catalogoService.actualizarArea(id, request));

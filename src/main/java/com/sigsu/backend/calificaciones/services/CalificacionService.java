@@ -31,7 +31,7 @@ public class CalificacionService {
     private static final String FORBIDDEN = "La solicitud no pertenece al solicitante autenticado";
     private static final String NOT_RATEABLE = "La solicitud no está en un estado calificable";
     private static final String DUPLICATED = "Las solicitudes duplicadas no se pueden calificar";
-    private static final String ALREADY_RATED = "La solicitud ya tiene una calificación; use la edición";
+    private static final String ALREADY_RATED = "La solicitud ya tiene una calificación y debe usar la edición";
     private static final String NOT_RATED = "La solicitud no tiene calificación";
     private static final String OUT_OF_WINDOW = "El plazo de 168 horas para calificar ya venció";
     private static final String NO_RESOLUTION = "La solicitud no tiene una fecha de resolución";

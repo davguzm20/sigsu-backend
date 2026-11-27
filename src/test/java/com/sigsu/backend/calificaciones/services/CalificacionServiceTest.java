@@ -101,7 +101,7 @@ class CalificacionServiceTest {
 
         assertThatThrownBy(() -> calificacionService.registrar(1, request(5, null), solicitante))
                 .isInstanceOf(ConflictException.class)
-                .hasMessage("La solicitud ya tiene una calificación; use la edición");
+                .hasMessage("La solicitud ya tiene una calificación y debe usar la edición");
 
         verify(calificacionRepository, never()).save(any());
     }
