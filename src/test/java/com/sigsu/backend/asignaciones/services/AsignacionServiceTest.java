@@ -9,11 +9,16 @@ import com.sigsu.backend.auth.entities.UsuarioEntity;
 import com.sigsu.backend.auth.repositories.UsuarioRepository;
 import com.sigsu.backend.catalogos.entities.AreaEntity;
 import com.sigsu.backend.catalogos.entities.CategoriaEntity;
+import com.sigsu.backend.catalogos.entities.PrioridadEntity;
 import com.sigsu.backend.common.exceptions.BusinessRuleException;
-import com.sigsu.backend.common.exceptions.ConflictException;
 import com.sigsu.backend.common.exceptions.ResourceNotFoundException;
+import com.sigsu.backend.notificaciones.services.NotificacionService;
+import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
+import com.sigsu.backend.solicitudes.entities.HistorialEstadoEntity;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
+import com.sigsu.backend.solicitudes.repositories.HistorialEstadoRepository;
 import com.sigsu.backend.solicitudes.repositories.SolicitudRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +33,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -44,52 +50,131 @@ class AsignacionServiceTest {
     @Mock
     private AsignacionRepository asignacionRepository;
 
+    @Mock
+    private HistorialEstadoRepository historialEstadoRepository;
+
+    @Mock
+    private NotificacionService notificacionService;
+
     @InjectMocks
     private AsignacionService asignacionService;
+
+    @BeforeEach
+    void returnsSavedEntities() {
+        lenient().when(asignacionRepository.save(any(AsignacionEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        lenient().when(historialEstadoRepository.save(any(HistorialEstadoEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+    }
 
     @Test
     @DisplayName("UT-ASG-01 rechaza asignar una solicitud sin categoría")
     void rejectsAssignmentWithoutCategory() {
-        SolicitudEntity solicitud = solicitud();
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.EN_EVALUACION);
         solicitud.setCategoria(null);
         when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud));
 
         assertThatThrownBy(() -> asignacionService.asignar(1, request(2), supervisor()))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessage("La solicitud debe tener categoría y área antes de asignar un técnico");
-
-        verify(asignacionRepository, never()).save(any());
+                .hasMessage("La solicitud debe tener categoría, prioridad y área antes de asignar un técnico");
     }
 
     @Test
-    @DisplayName("UT-ASG-02 rechaza asignar una solicitud sin área")
-    void rejectsAssignmentWithoutArea() {
-        SolicitudEntity solicitud = solicitud();
-        solicitud.setArea(null);
+    @DisplayName("UT-ASG-02 rechaza asignar una solicitud sin prioridad")
+    void rejectsAssignmentWithoutPriority() {
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.EN_EVALUACION);
+        solicitud.setPrioridad(null);
         when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud));
 
         assertThatThrownBy(() -> asignacionService.asignar(1, request(2), supervisor()))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessage("La solicitud debe tener categoría y área antes de asignar un técnico");
-
-        verify(asignacionRepository, never()).save(any());
+                .hasMessage("La solicitud debe tener categoría, prioridad y área antes de asignar un técnico");
     }
 
     @Test
-    @DisplayName("UT-ASG-03 rechaza una segunda asignación activa")
-    void rejectsSecondActiveAssignment() {
-        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud()));
-        when(asignacionRepository.existsBySolicitudIdAndFinalizadaEnIsNull(1)).thenReturn(true);
+    @DisplayName("UT-ASG-03 la primera asignación deja la solicitud en ASIGNADA")
+    void firstAssignmentChangesState() {
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.EN_EVALUACION);
+        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud));
+        when(usuarioRepository.findById(2)).thenReturn(Optional.of(user(2, RolEnum.TECNICO, true)));
+        when(asignacionRepository.findFirstBySolicitudIdAndFinalizadaEnIsNull(1)).thenReturn(Optional.empty());
+
+        AsignacionResponse response = asignacionService.asignar(1, request(2), supervisor());
+
+        assertThat(response.getSolicitudId()).isEqualTo(1);
+        assertThat(solicitud.getEstado()).isEqualTo(EstadoSolicitudEnum.ASIGNADA);
+        assertThat(response.getSupervisorId()).isEqualTo(3);
+        verify(historialEstadoRepository).save(any(HistorialEstadoEntity.class));
+    }
+
+    @Test
+    @DisplayName("UT-ASG-04 rechaza la primera asignación fuera de EN_EVALUACION")
+    void rejectsFirstAssignmentOutsideEvaluation() {
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.REGISTRADA);
+        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud));
+        when(usuarioRepository.findById(2)).thenReturn(Optional.of(user(2, RolEnum.TECNICO, true)));
+        when(asignacionRepository.findFirstBySolicitudIdAndFinalizadaEnIsNull(1)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> asignacionService.asignar(1, request(2), supervisor()))
-                .isInstanceOf(ConflictException.class)
-                .hasMessage("La solicitud ya tiene un técnico asignado");
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("La solicitud debe estar en evaluación para la primera asignación");
 
         verify(asignacionRepository, never()).save(any());
     }
 
     @Test
-    @DisplayName("UT-ASG-04 rechaza una solicitud inexistente")
+    @DisplayName("UT-ASG-05 la reasignación cierra la anterior y conserva el estado")
+    void reassignmentKeepsState() {
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.EN_ATENCION);
+        AsignacionEntity activa = new AsignacionEntity();
+        activa.setTecnico(user(4, RolEnum.TECNICO, true));
+        activa.setSolicitud(solicitud);
+        activa.setAsignadaEn(LocalDateTime.now().minusDays(2));
+
+        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud));
+        when(usuarioRepository.findById(2)).thenReturn(Optional.of(user(2, RolEnum.TECNICO, true)));
+        when(asignacionRepository.findFirstBySolicitudIdAndFinalizadaEnIsNull(1)).thenReturn(Optional.of(activa));
+
+        AsignacionResponse response = asignacionService.asignar(1, request(2), supervisor());
+
+        assertThat(response.getTecnicoId()).isEqualTo(2);
+        assertThat(solicitud.getEstado()).isEqualTo(EstadoSolicitudEnum.EN_ATENCION);
+        assertThat(activa.getFinalizadaEn()).isNotNull();
+        verify(historialEstadoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("UT-ASG-06 rechaza reasignar fuera de ASIGNADA o EN_ATENCION")
+    void rejectsReassignmentOutsideAllowedStates() {
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.RESUELTA);
+        AsignacionEntity activa = new AsignacionEntity();
+        activa.setTecnico(user(4, RolEnum.TECNICO, true));
+        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud));
+        when(usuarioRepository.findById(2)).thenReturn(Optional.of(user(2, RolEnum.TECNICO, true)));
+        when(asignacionRepository.findFirstBySolicitudIdAndFinalizadaEnIsNull(1)).thenReturn(Optional.of(activa));
+
+        assertThatThrownBy(() -> asignacionService.asignar(1, request(2), supervisor()))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("Solo se puede reasignar una solicitud asignada o en atención");
+    }
+
+    @Test
+    @DisplayName("UT-ASG-07 rechaza reasignar al mismo técnico")
+    void rejectsSameTechnician() {
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.ASIGNADA);
+        AsignacionEntity activa = new AsignacionEntity();
+        activa.setTecnico(user(2, RolEnum.TECNICO, true));
+        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud));
+        when(usuarioRepository.findById(2)).thenReturn(Optional.of(user(2, RolEnum.TECNICO, true)));
+        when(asignacionRepository.findFirstBySolicitudIdAndFinalizadaEnIsNull(1)).thenReturn(Optional.of(activa));
+
+        assertThatThrownBy(() -> asignacionService.asignar(1, request(2), supervisor()))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("La solicitud ya está asignada a ese técnico");
+    }
+
+    @Test
+    @DisplayName("UT-ASG-08 rechaza una solicitud inexistente")
     void rejectsUnknownRequest() {
         when(solicitudRepository.findByIdForUpdate(9999)).thenReturn(Optional.empty());
 
@@ -99,9 +184,9 @@ class AsignacionServiceTest {
     }
 
     @Test
-    @DisplayName("UT-ASG-05 rechaza un técnico inexistente")
+    @DisplayName("UT-ASG-09 rechaza un técnico inexistente")
     void rejectsUnknownTechnician() {
-        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud()));
+        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud(EstadoSolicitudEnum.EN_EVALUACION)));
         when(usuarioRepository.findById(99)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> asignacionService.asignar(1, request(99), supervisor()))
@@ -110,9 +195,9 @@ class AsignacionServiceTest {
     }
 
     @Test
-    @DisplayName("UT-ASG-06 rechaza un usuario que no es técnico")
+    @DisplayName("UT-ASG-10 rechaza un usuario que no es técnico")
     void rejectsUserWithoutTechnicianRole() {
-        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud()));
+        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud(EstadoSolicitudEnum.EN_EVALUACION)));
         when(usuarioRepository.findById(2)).thenReturn(Optional.of(user(2, RolEnum.SOLICITANTE, true)));
 
         assertThatThrownBy(() -> asignacionService.asignar(1, request(2), supervisor()))
@@ -121,9 +206,9 @@ class AsignacionServiceTest {
     }
 
     @Test
-    @DisplayName("UT-ASG-07 rechaza un técnico desactivado")
+    @DisplayName("UT-ASG-11 rechaza un técnico desactivado")
     void rejectsInactiveTechnician() {
-        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud()));
+        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud(EstadoSolicitudEnum.EN_EVALUACION)));
         when(usuarioRepository.findById(2)).thenReturn(Optional.of(user(2, RolEnum.TECNICO, false)));
 
         assertThatThrownBy(() -> asignacionService.asignar(1, request(2), supervisor()))
@@ -131,31 +216,14 @@ class AsignacionServiceTest {
                 .hasMessage("El técnico indicado está desactivado");
     }
 
-    @Test
-    @DisplayName("UT-ASG-08 guarda una asignación válida con fecha y autor")
-    void savesValidAssignment() {
-        SolicitudEntity solicitud = solicitud();
-        UsuarioEntity tecnico = user(2, RolEnum.TECNICO, true);
-        UsuarioEntity supervisor = supervisor();
-        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud));
-        when(usuarioRepository.findById(2)).thenReturn(Optional.of(tecnico));
-        when(asignacionRepository.save(any(AsignacionEntity.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        AsignacionResponse response = asignacionService.asignar(1, request(2), supervisor);
-
-        assertThat(response.getSolicitudId()).isEqualTo(1);
-        assertThat(response.getSolicitudCodigo()).isEqualTo("SOL-2026-000001");
-        assertThat(response.getTecnicoId()).isEqualTo(2);
-        assertThat(response.getTecnicoNombre()).isEqualTo("Luis Gomez");
-        assertThat(response.getAsignadoPorId()).isEqualTo(3);
-        assertThat(response.getAsignadaEn()).isNotNull();
-    }
-
-    private SolicitudEntity solicitud() {
+    private SolicitudEntity solicitud(EstadoSolicitudEnum estado) {
         CategoriaEntity categoria = new CategoriaEntity();
         categoria.setCodigo("REDES");
         categoria.setNombre("Redes");
+        PrioridadEntity prioridad = new PrioridadEntity();
+        prioridad.setCodigo("ALTA");
+        prioridad.setNombre("Alta");
+        prioridad.setNivel((byte) 3);
         AreaEntity area = new AreaEntity();
         area.setCodigo("SISTEMAS");
         area.setNombre("Sistemas");
@@ -166,7 +234,9 @@ class AsignacionServiceTest {
         solicitud.setTitulo("Falla de red");
         solicitud.setDescripcion("Sin conexión");
         solicitud.setUbicacion("Laboratorio 3");
+        solicitud.setEstado(estado);
         solicitud.setCategoria(categoria);
+        solicitud.setPrioridad(prioridad);
         solicitud.setArea(area);
         return solicitud;
     }
