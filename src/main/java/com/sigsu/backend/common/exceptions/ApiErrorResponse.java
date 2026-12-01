@@ -1,6 +1,7 @@
 package com.sigsu.backend.common.exceptions;
 
 import com.sigsu.backend.common.time.Tiempo;
+import com.sigsu.backend.observability.correlation.CorrelationId;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -12,6 +13,7 @@ public class ApiErrorResponse {
     private final String error;
     private final String message;
     private final String path;
+    private final String requestId;
     private final List<String> details;
 
     public ApiErrorResponse(int status, String error, String message, String path, List<String> details) {
@@ -20,6 +22,7 @@ public class ApiErrorResponse {
         this.error = error;
         this.message = message;
         this.path = path;
+        this.requestId = CorrelationId.current();
         this.details = details;
     }
 
@@ -41,6 +44,10 @@ public class ApiErrorResponse {
 
     public String getPath() {
         return path;
+    }
+
+    public String getRequestId() {
+        return requestId;
     }
 
     public List<String> getDetails() {

@@ -69,6 +69,7 @@ public class SolicitudController {
                                       "codigo": "SOLICITUD_DUPLICADA",
                                       "solicitudExistenteId": 12,
                                       "solicitudExistenteCodigo": "SOL-2026-000012",
+                                      "requestId": "2e253cb1-7e81-4dda-9266-2506952b0071",
                                       "details": []
                                     }
                                     """)))

@@ -50,3 +50,7 @@ $RECYCLE.BIN/
 .env
 .env.*
 !.env.example
+
+### Observabilidad ###
+logs/*
+!logs/.gitkeep

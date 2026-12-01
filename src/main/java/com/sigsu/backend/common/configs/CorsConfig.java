@@ -1,5 +1,6 @@
 package com.sigsu.backend.common.configs;
 
+import com.sigsu.backend.observability.correlation.CorrelationId;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -27,7 +28,11 @@ public class CorsConfig {
                 .toList());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
-        configuration.setExposedHeaders(List.of(HttpHeaders.AUTHORIZATION));
+        configuration.setExposedHeaders(List.of(
+                HttpHeaders.AUTHORIZATION,
+                CorrelationId.HEADER,
+                "traceparent",
+                "tracestate"));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
 

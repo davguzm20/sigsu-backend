@@ -94,9 +94,12 @@ Al registrar, el sistema normaliza título y ubicación, bloquea la fila del sol
   "codigo": "SOLICITUD_DUPLICADA",
   "solicitudExistenteId": 12,
   "solicitudExistenteCodigo": "SOL-2026-000012",
+  "requestId": "2e253cb1-7e81-4dda-9266-2506952b0071",
   "details": []
 }
 ```
+
+Todas las respuestas de error incluyen `requestId`, el mismo valor del encabezado `X-Request-Id`, para buscar la petición en los logs y trazas.
 
 La confirmación por el supervisor exige una principal del mismo solicitante y del mismo asunto, rechaza autorreferencias y ciclos, y cierra la duplicada con `tipoCierre = DUPLICADA` sin borrar evidencias ni historial.
 

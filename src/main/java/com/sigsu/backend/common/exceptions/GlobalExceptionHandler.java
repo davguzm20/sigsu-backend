@@ -52,6 +52,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(SolicitudDuplicadaException.class)
     public ResponseEntity<SolicitudDuplicadaErrorResponse> handleSolicitudDuplicada(SolicitudDuplicadaException ex,
                                                                                     HttpServletRequest request) {
+        LOGGER.atInfo()
+                .addKeyValue("httpMethod", request.getMethod())
+                .addKeyValue("httpPath", request.getRequestURI())
+                .addKeyValue("solicitudExistenteId", ex.getSolicitudExistenteId())
+                .addKeyValue("solicitudExistenteCodigo", ex.getSolicitudExistenteCodigo())
+                .log("Solicitud duplicada rechazada");
+
         SolicitudDuplicadaErrorResponse error = new SolicitudDuplicadaErrorResponse(
                 Tiempo.aLima(Tiempo.ahoraUtc()),
                 HttpStatus.CONFLICT.value(),
@@ -81,7 +88,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(StorageException.class)
     public ResponseEntity<ApiErrorResponse> handleStorage(StorageException ex, HttpServletRequest request) {
-        LOGGER.error("Fallo de almacenamiento en {} {}", request.getMethod(), request.getRequestURI(), ex);
+        LOGGER.atError()
+                .addKeyValue("httpMethod", request.getMethod())
+                .addKeyValue("httpPath", request.getRequestURI())
+                .setCause(ex)
+                .log("Fallo de almacenamiento");
         return build(HttpStatus.BAD_GATEWAY, ex.getMessage(), request, List.of());
     }
 
@@ -140,7 +151,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleGeneric(Exception ex, HttpServletRequest request) {
-        LOGGER.error("Error inesperado en {} {}", request.getMethod(), request.getRequestURI(), ex);
+        LOGGER.atError()
+                .addKeyValue("httpMethod", request.getMethod())
+                .addKeyValue("httpPath", request.getRequestURI())
+                .setCause(ex)
+                .log("Error inesperado en la petición");
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Ocurrió un error inesperado", request, List.of());
     }
 
