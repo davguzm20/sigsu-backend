@@ -7,3 +7,83 @@ spring:
 
   profiles:
     active: ${SPRING_PROFILES_ACTIVE}
+
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  shutdown: graceful
+
+info:
+  app:
+    name: SIGSU
+    description: Sistema de gestión de solicitudes universitarias
+    version: 0.0.1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+  endpoint:
+    health:
+      access: read-only
+      show-details: when-authorized
+      roles: ADMINISTRADOR
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+
+    info:
+      access: read-only
+
+    metrics:
+      access: read-only
+
+    prometheus:
+      access: read-only
+
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${SIGSU_ENVIRONMENT:local}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 100ms,300ms,500ms,1s,2s,5s
+
+  tracing:
+    enabled: ${SIGSU_TRACING_ENABLED:false}
+    export:
+      otlp:
+        enabled: ${SIGSU_TRACING_EXPORT_ENABLED:false}
+    sampling:
+      probability: ${SIGSU_TRACING_SAMPLING:0.1}
+    baggage:
+      correlation:
+        enabled: true
+
+  opentelemetry:
+    enabled: ${SIGSU_OPENTELEMETRY_ENABLED:false}
+    resource-attributes:
+      deployment.environment: ${SIGSU_ENVIRONMENT:local}
+      service.version: 0.0.1
+
+logging:
+  include-application-name: false
+  pattern:
+    correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-},%X{requestId:-}] "
+  level:
+    com.sigsu.backend: INFO
+
+sigsu:
+  observability:
+    metrics:
+      refresh-ms: ${SIGSU_METRICS_REFRESH_MS:30000}
+      initial-delay-ms: ${SIGSU_METRICS_INITIAL_DELAY_MS:15000}

@@ -53,3 +53,7 @@ $RECYCLE.BIN/
 
 ### DAST ###
 scripts/dast/zap/
+
+### Observabilidad ###
+logs/*
+!logs/.gitkeep
