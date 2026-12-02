@@ -23,6 +23,8 @@ public interface UsuarioRepository extends JpaRepository<UsuarioEntity, Integer>
 
     boolean existsByCorreoAndIdNot(String correo, Integer id);
 
+    long countByActivoTrue();
+
     List<UsuarioEntity> findByRolAndActivoTrueOrderByNombresAsc(RolEnum rol);
 
     List<UsuarioEntity> findByRolAndAreaIdAndActivoTrueOrderByNombresAsc(RolEnum rol, Integer areaId);
