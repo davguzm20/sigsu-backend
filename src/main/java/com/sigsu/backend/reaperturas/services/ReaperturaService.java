@@ -20,6 +20,7 @@ import com.sigsu.backend.solicitudes.entities.HistorialEstadoEntity;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
 import com.sigsu.backend.solicitudes.repositories.HistorialEstadoRepository;
 import com.sigsu.backend.solicitudes.repositories.SolicitudRepository;
+import io.micrometer.observation.annotation.Observed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,6 +53,7 @@ public class ReaperturaService {
     }
 
     @Transactional
+    @Observed(name = "sigsu.reaperturas.request", contextualName = "solicitar-reapertura")
     public ReaperturaResponse solicitar(Integer solicitudId, UsuarioEntity user) {
         SolicitudEntity solicitud = solicitudRepository.findByIdForUpdate(solicitudId)
                 .orElseThrow(() -> new ResourceNotFoundException(SOLICITUD_NOT_FOUND));
@@ -78,6 +80,7 @@ public class ReaperturaService {
     }
 
     @Transactional
+    @Observed(name = "sigsu.reaperturas.decide", contextualName = "decidir-reapertura")
     public ReaperturaResponse decidir(Integer solicitudId, Integer reaperturaId, DecisionReaperturaRequest request,
                                       UsuarioEntity supervisor) {
         SolicitudEntity solicitud = solicitudRepository.findByIdForUpdate(solicitudId)

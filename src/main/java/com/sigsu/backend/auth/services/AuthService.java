@@ -6,6 +6,7 @@ import com.sigsu.backend.auth.dtos.UsuarioResponse;
 import com.sigsu.backend.auth.entities.UsuarioEntity;
 import com.sigsu.backend.auth.repositories.UsuarioRepository;
 import com.sigsu.backend.common.security.JwtService;
+import io.micrometer.observation.annotation.Observed;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,6 +28,7 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
+    @Observed(name = "sigsu.auth.login", contextualName = "iniciar-sesion")
     public LoginResponse login(LoginRequest request) {
         UsuarioEntity user = usuarioRepository.findByCorreo(request.getCorreo())
                 .orElseThrow(() -> new BadCredentialsException(INVALID_CREDENTIALS));
