@@ -23,6 +23,8 @@ public interface SolicitudRepository extends JpaRepository<SolicitudEntity, Inte
 
     List<SolicitudEntity> findByEstadoInOrderByCreadoEnAsc(Collection<EstadoSolicitudEnum> estados);
 
+    long countByEstado(EstadoSolicitudEnum estado);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select solicitud from SolicitudEntity solicitud where solicitud.id = :id")
     Optional<SolicitudEntity> findByIdForUpdate(@Param("id") Integer id);

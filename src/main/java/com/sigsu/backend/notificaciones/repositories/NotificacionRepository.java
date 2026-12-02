@@ -18,6 +18,8 @@ public interface NotificacionRepository extends JpaRepository<NotificacionEntity
 
     boolean existsByClaveEvento(String claveEvento);
 
+    long countByLeidaFalse();
+
     @Modifying
     @Query(value = "INSERT IGNORE INTO notificaciones "
             + "(destinatario_id, solicitud_id, tipo_evento, leida, clave_evento, creado_en) "
