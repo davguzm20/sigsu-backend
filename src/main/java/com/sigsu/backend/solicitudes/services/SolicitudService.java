@@ -47,6 +47,7 @@ import com.sigsu.backend.solicitudes.entities.TipoSeguimientoEnum;
 import com.sigsu.backend.solicitudes.repositories.HistorialEstadoRepository;
 import com.sigsu.backend.solicitudes.repositories.SeguimientoRepository;
 import com.sigsu.backend.solicitudes.repositories.SolicitudRepository;
+import io.micrometer.observation.annotation.Observed;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
@@ -128,6 +129,7 @@ public class SolicitudService {
     }
 
     @Transactional
+    @Observed(name = "sigsu.solicitudes.register", contextualName = "registrar-solicitud")
     public SolicitudResponse register(CrearSolicitudRequest request, UsuarioEntity user) {
         UsuarioEntity solicitante = usuarioRepository.findByIdForUpdate(user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException(USUARIO_NOT_FOUND));
@@ -159,6 +161,7 @@ public class SolicitudService {
     }
 
     @Transactional
+    @Observed(name = "sigsu.solicitudes.classify", contextualName = "clasificar-solicitud")
     public SolicitudResponse clasificar(Integer solicitudId, ClasificarSolicitudRequest request, UsuarioEntity user) {
         SolicitudEntity solicitud = findForUpdate(solicitudId);
 
@@ -199,6 +202,7 @@ public class SolicitudService {
     }
 
     @Transactional
+    @Observed(name = "sigsu.solicitudes.change-status", contextualName = "cambiar-estado-solicitud")
     public SolicitudResponse cambiarEstado(Integer solicitudId, CambiarEstadoRequest request, UsuarioEntity user) {
         SolicitudEntity solicitud = findForUpdate(solicitudId);
         EstadoSolicitudEnum origen = solicitud.getEstado();

@@ -16,6 +16,7 @@ import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
 import com.sigsu.backend.solicitudes.entities.TipoCierreEnum;
 import com.sigsu.backend.solicitudes.repositories.SolicitudRepository;
+import io.micrometer.observation.annotation.Observed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,6 +55,7 @@ public class CalificacionService {
     }
 
     @Transactional
+    @Observed(name = "sigsu.calificaciones.register", contextualName = "registrar-calificacion")
     public CalificacionResponse registrar(Integer solicitudId, CalificacionRequest request, UsuarioEntity user) {
         SolicitudEntity solicitud = solicitudRepository.findByIdForUpdate(solicitudId)
                 .orElseThrow(() -> new ResourceNotFoundException(SOLICITUD_NOT_FOUND));

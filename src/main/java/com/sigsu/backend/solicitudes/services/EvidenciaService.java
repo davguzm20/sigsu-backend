@@ -10,6 +10,7 @@ import com.sigsu.backend.solicitudes.entities.SeguimientoEntity;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
 import com.sigsu.backend.solicitudes.repositories.EvidenciaRepository;
 import com.sigsu.backend.solicitudes.repositories.SeguimientoRepository;
+import io.micrometer.observation.annotation.Observed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -44,6 +45,7 @@ public class EvidenciaService {
     }
 
     @Transactional
+    @Observed(name = "sigsu.evidencias.upload", contextualName = "adjuntar-evidencia")
     public EvidenciaResponse agregar(Integer solicitudId, MultipartFile archivo, Integer seguimientoId,
                                      UsuarioEntity user) {
         validate(archivo);

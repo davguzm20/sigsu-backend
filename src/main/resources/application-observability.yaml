@@ -1,0 +1,59 @@
+management:
+  tracing:
+    enabled: true
+    export:
+      otlp:
+        enabled: true
+    sampling:
+      probability: ${SIGSU_TRACING_SAMPLING:1.0}
+
+  opentelemetry:
+    enabled: true
+    tracing:
+      export:
+        otlp:
+          endpoint: ${SIGSU_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+          transport: http
+          timeout: 10s
+
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers,logfile,threaddump,heapdump,httpexchanges,scheduledtasks
+
+  endpoint:
+    loggers:
+      access: unrestricted
+    logfile:
+      access: read-only
+    threaddump:
+      access: read-only
+    heapdump:
+      access: read-only
+    httpexchanges:
+      access: read-only
+    scheduledtasks:
+      access: read-only
+
+  httpexchanges:
+    recording:
+      enabled: true
+      include: request-headers,response-headers,principal,time-taken
+
+logging:
+  structured:
+    format:
+      file: ecs
+  file:
+    name: ${SIGSU_LOG_FILE:logs/sigsu-backend.json}
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+      total-size-cap: 200MB
+
+sigsu:
+  observability:
+    metrics:
+      refresh-ms: ${SIGSU_METRICS_REFRESH_MS:30000}
+      initial-delay-ms: ${SIGSU_METRICS_INITIAL_DELAY_MS:15000}
