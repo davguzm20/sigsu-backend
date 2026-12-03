@@ -25,6 +25,29 @@ cloudinary:
 cors:
   allowed-origins: http://localhost:5173
 
+management:
+  tracing:
+    enabled: false
+  opentelemetry:
+    enabled: false
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
 sigsu:
   notificaciones:
     retraso-inicial-ms: 3600000
+  observability:
+    metrics:
+      refresh-ms: 3600000
+      initial-delay-ms: 3600000
