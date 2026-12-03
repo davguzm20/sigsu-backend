@@ -5,20 +5,43 @@ import com.sigsu.backend.auth.entities.UsuarioEntity;
 import com.sigsu.backend.calificaciones.entities.CalificacionEntity;
 import com.sigsu.backend.catalogos.entities.CategoriaEntity;
 import com.sigsu.backend.catalogos.entities.PrioridadEntity;
+import com.sigsu.backend.common.time.Tiempo;
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
 import com.sigsu.backend.solicitudes.entities.TipoCierreEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpHeaders;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Import(DashboardIntegrationTest.FixedClockConfig.class)
 class DashboardIntegrationTest extends IntegrationTestBase {
+
+    /**
+     * La prueba usa fechas de noviembre de 2026. El reloj fijo evita que el paso del
+     * tiempo real convierta una solicitud resuelta en una solicitud vencida.
+     */
+    @TestConfiguration(proxyBeanMethods = false)
+    static class FixedClockConfig {
+
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return Clock.fixed(Instant.parse("2026-11-27T12:00:00Z"), ZoneOffset.UTC);
+        }
+    }
 
     @Test
     @DisplayName("INT-08 el dashboard aplica las definiciones de la ERS y excluye duplicadas")
@@ -61,7 +84,7 @@ class DashboardIntegrationTest extends IntegrationTestBase {
         registered.setCategoria(categoryB);
         registered.setPrioridad(medium);
         solicitudRepository.save(registered);
-        setCreatedAt(registered, LocalDateTime.now().minusMinutes(10));
+        setCreatedAt(registered, Tiempo.ahoraUtc().minusMinutes(10));
 
         SolicitudEntity duplicate = createSolicitud(solicitante, EstadoSolicitudEnum.CERRADA);
         duplicate.setCategoria(categoryA);
