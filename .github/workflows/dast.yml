@@ -1,0 +1,54 @@
+name: DAST
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 7 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dast-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zap:
+    name: ZAP baseline y autenticado
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Levantar MySQL y la aplicación
+        run: docker compose -f scripts/dast/docker-compose.dast.yml up -d mysql app
+
+      - name: Esperar la aplicación
+        run: docker compose -f scripts/dast/docker-compose.dast.yml run --rm wait
+
+      - name: Sembrar datos de prueba
+        run: docker compose -f scripts/dast/docker-compose.dast.yml run --rm seed
+
+      - name: Ejecutar ZAP baseline
+        run: docker compose -f scripts/dast/docker-compose.dast.yml run --rm --no-deps zap-baseline
+
+      - name: Obtener el token del supervisor
+        run: docker compose -f scripts/dast/docker-compose.dast.yml run --rm --no-deps auth
+
+      - name: Ejecutar ZAP autenticado
+        run: docker compose -f scripts/dast/docker-compose.dast.yml run --rm --no-deps zap-auth
+
+      - name: Guardar reportes
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reportes-zap
+          path: scripts/dast/zap/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Bajar el entorno
+        if: always()
+        run: docker compose -f scripts/dast/docker-compose.dast.yml down -v

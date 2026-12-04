@@ -6,7 +6,9 @@ Alcance: backend local con el `Dockerfile`, MySQL 8.4 y datos semilla. No se eje
 
 Herramienta: OWASP ZAP, con escaneo baseline y escaneo autenticado sobre el documento OpenAPI. La autenticación usa un token Bearer obtenido con `POST /api/auth/login`.
 
-Resultado: pendiente de ejecución. Los casos quedan en `Pendiente` hasta agregar el entorno y el workflow.
+Resultado: el entorno y el workflow ya están en el repositorio. La primera corrida queda pendiente.
+
+Ejecución local: `bash scripts/dast/run.sh`. Workflow: `.github/workflows/dast.yml`.
 
 | ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
 |---|---|---|---|---|---|

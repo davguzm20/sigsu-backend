@@ -50,3 +50,6 @@ $RECYCLE.BIN/
 .env
 .env.*
 !.env.example
+
+### DAST ###
+scripts/dast/zap/
