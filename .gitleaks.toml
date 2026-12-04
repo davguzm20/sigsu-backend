@@ -1,0 +1,12 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Claves de prueba y documentacion de pruebas"
+paths = [
+  '''src/test/resources/application-test.yaml''',
+  '''docs/test/.*''',
+]
+regexes = [
+  '''MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=''',
+]
