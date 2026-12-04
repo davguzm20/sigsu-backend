@@ -24,3 +24,10 @@
 | SD-19 | ESC-15 | Avisos de `CAMBIO_ESTADO`, `RESUELTA`, `DUPLICADA`, `REAPERTURA`, `REVISION` y `VENCIMIENTO`; usuario ajeno; notificación inexistente. |
 | SD-20 | ESC-11 | Nota 1 y nota 2 para abrir la revisión; nota 4 para editar; revisión abierta y revisión cerrada. |
 | SD-21 | ESC-10 | Dos solicitudes activas del mismo solicitante con el mismo título; principal válida, autorreferencia, principal ajena y ciclo. |
+| SD-22 | ESC-17 | Solicitud `RESUELTA` con `resueltaEn` y `limiteRevision` calculados; decisión `APROBAR` a las 23 h, a las 24 h y a las 24 h + 1 s; prioridad sin regla en la política. |
+| SD-23 | ESC-18 | Revisión abierta con `venceEn` pasado y futuro; supervisores activos e inactivos; dos corridas del scheduler. |
+| SD-24 | ESC-19 | Solicitud con una asignación finalizada y otra activa; técnico, supervisor y fechas de cada una. |
+| SD-25 | ESC-20 | Solicitudes en `REGISTRADA`, `EN_EVALUACION`, `ASIGNADA`, `EN_ATENCION`, `RESUELTA` y `CERRADA`; dos responsables; categorías y prioridades distintas. |
+| SD-26 | ESC-21 | Solicitud abierta con límite pasado y futuro; resuelta antes y después del límite; cerrada antes y después; duplicada; sin límite. |
+| SD-27 | ESC-22 | Calificación inicial y edición por el solicitante dueño; intento de calificación por otro solicitante; historial con dos entradas. |
+| SD-28 | ESC-19, ESC-20, ESC-21 y ESC-22 | Usuarios solicitante, técnico y supervisor; categoría, prioridad y área; solicitud con asignación y sin asignación; notificaciones de revisión vencida. |

@@ -18,4 +18,10 @@
 | ESC-14 | Reapertura | El dueño pide la reapertura de una resuelta y el supervisor la aprueba o rechaza con motivo. |
 | ESC-15 | Notificaciones | Cada destinatario consulta solo sus avisos y los marca como leídos. |
 | ESC-16 | Reasignación | El supervisor reasigna un caso en `ASIGNADA` o `EN_ATENCION` sin cambiar estado ni plazos. |
+| ESC-17 | Reapertura vencida | El supervisor intenta decidir una reapertura después de las 24 horas hábiles de revisión y el sistema la rechaza. |
+| ESC-18 | Revisión vencida | Una revisión por nota baja supera su plazo de 16 horas hábiles y el sistema avisa a los supervisores. |
+| ESC-19 | Historial de asignaciones | El supervisor o el técnico consulta el historial y ve los cambios de estado y las asignaciones en orden cronológico. |
+| ESC-20 | Dashboard filtrado | El supervisor filtra los indicadores por estado y por responsable, además de fecha, categoría y prioridad. |
+| ESC-21 | Plazo incumplido | El detalle de una solicitud indica si se incumplió el plazo de revisión o de resolución, incluso después del cierre. |
+| ESC-22 | Autor de la calificación | El historial de calificación muestra quién calificó, la fecha, la nota y el comentario. |
 

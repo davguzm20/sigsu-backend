@@ -1,6 +1,6 @@
 # Casos de prueba
 
-Fecha de ejecución: 27/11/2026. Ambientes: local con JDK 21 y MySQL 8.4 en Testcontainers, y arranque contra la base recreada de Clever Cloud con Flyway de V1 a V6 y `ddl-auto: validate`. Resultado: 200 pruebas ejecutadas, 200 pasaron y 0 fallaron (136 unitarias, 26 de API y 38 de integración). Evidencia: `target/surefire-reports/` y la salida de `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./mvnw -B clean test`.
+Fecha de ejecución: 4/12/2026. Ambientes: local con JDK 21 y MySQL 8.4 en Testcontainers, y arranque contra la base recreada de Clever Cloud con Flyway de V1 a V6 y `ddl-auto: validate`. Resultado: 204 pruebas ejecutadas, 204 pasaron y 0 fallaron (140 unitarias, 26 de API y 38 de integración). Evidencia: `target/surefire-reports/` y la salida de `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./mvnw -B clean test`.
 
 La corrida anterior del 14/11/2026 dejó 96 pruebas en verde con la corrida de CI https://github.com/davguzm20/sigsu-backend/actions/runs/43572208754.
 
@@ -225,3 +225,80 @@ La implementación de la ERS 1.2 agregó los siguientes grupos. Todos se ejecuta
 | API-22 y API-23 | Administración | El supervisor recibe 403 en políticas y feriados. | Pasó |
 | API-24 y API-25 | Calidad | El técnico recibe 403 en revisiones y el supervisor en calificación. | Pasó |
 | API-26 y API-27 | Duplicado y avisos | El técnico recibe 403 al confirmar duplicados; los avisos exigen autenticación. | Pasó |
+
+## Fase IV: brechas del SRS (planificación 4/12/2026)
+
+Los casos de esta sección quedan en `Pendiente` hasta implementar la regla y ejecutar la prueba.
+
+### Reapertura: ventana de decisión (RN-016)
+
+| ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
+|---|---|---|---|---|---|
+| UT-REA-10 | Decisión dentro de la ventana | Verificar que el supervisor puede aprobar una reapertura dentro de las 24 horas hábiles de revisión. | Solicitud `RESUELTA` con `resueltaEn` 06/07/2026 08:00 y `limiteRevision` 08/07/2026 16:00; decisión `APROBAR` a las 15:00. | La reapertura queda `APROBADA`, la solicitud vuelve a `EN_ATENCION` y conserva la solución anterior. | Pendiente |
+| UT-REA-11 | Decisión después de la ventana | Verificar que el supervisor no puede aprobar una reapertura vencida. | Misma solicitud; decisión `APROBAR` a las 16:01. | El sistema rechaza la decisión con 422 y la solicitud sigue en `RESUELTA` con la reapertura `PENDIENTE`. | Pendiente |
+| UT-REA-12 | Decisión en el límite | Verificar el borde de la ventana de 24 horas hábiles. | Misma solicitud; decisión `RECHAZAR` a las 16:00 exactas. | El sistema acepta la decisión porque el límite es inclusivo y la reapertura queda `RECHAZADA`. | Pendiente |
+| UT-REA-13 | Reapertura inexistente | Verificar que una decisión sobre una reapertura que no existe responde 404. | `reaperturaId = 9999` en una solicitud `RESUELTA`; decisión `APROBAR`. | El sistema responde 404 y no cambia el estado de la solicitud. | Pendiente |
+| INT-38 | Reapertura vencida por API | Verificar el rechazo de una decisión vencida con la cadena completa. | `PUT /api/solicitudes/{id}/reaperturas/{reaperturaId}` después del límite; token de supervisor. | Responde 422 y la reapertura sigue `PENDIENTE`. | Pendiente |
+| API-28 | Contrato de la decisión vencida | Verificar el código y el mensaje de error de la decisión vencida. | Misma petición que INT-38. | Responde 422 con el mismo formato de error y un mensaje sobre el plazo de revisión. | Pendiente |
+
+### Revisiones: aviso de vencimiento (RN-019)
+
+| ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
+|---|---|---|---|---|---|
+| UT-REV-07 | Aviso de revisión vencida | Verificar que el scheduler avisa a los supervisores cuando una revisión supera su plazo. | Revisión abierta con `venceEn` 06/07/2026 10:00; ejecución a las 11:00; dos supervisores activos. | Cada supervisor activo recibe un aviso `REVISION_VENCIDA` para la solicitud. | Pendiente |
+| UT-REV-08 | Revisión vigente sin aviso | Verificar que una revisión dentro del plazo no genera aviso. | Revisión abierta con `venceEn` 06/07/2026 12:00; ejecución a las 11:00. | No se crea ningún aviso. | Pendiente |
+| UT-REV-09 | Aviso idempotente | Verificar que dos ejecuciones no duplican el aviso. | Misma revisión vencida; dos ejecuciones consecutivas del scheduler. | Existe un solo aviso por supervisor y revisión. | Pendiente |
+| UT-NOT-11 | Contenido del aviso | Verificar el tipo y el mensaje del aviso de revisión vencida. | Aviso generado por UT-REV-07. | El tipo es `REVISION_VENCIDA` y el mensaje identifica la solicitud y la revisión vencida. | Pendiente |
+| UT-NOT-12 | Destinatarios del aviso | Verificar que solo los supervisores reciben el aviso. | Revisión vencida; solicitante, técnico, supervisor y administrador. | Solo los supervisores activos reciben el aviso. | Pendiente |
+| INT-39 | Scheduler y notificaciones | Verificar el aviso de revisión vencida con la base real. | Revisión abierta vencida; ejecución del scheduler; consulta de notificaciones. | El supervisor ve el aviso en `GET /api/notificaciones` y el solicitante no. | Pendiente |
+| API-29 | Consulta del aviso | Verificar el aviso de revisión vencida por API. | `GET /api/notificaciones` con token de supervisor y de solicitante. | El supervisor recibe `REVISION_VENCIDA`; el solicitante solo recibe sus avisos. | Pendiente |
+
+### Historial de asignaciones (RF-022)
+
+| ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
+|---|---|---|---|---|---|
+| UT-HIS-01 | Historial con estados y asignaciones | Verificar que el historial mezcla ambos tipos de evento en orden cronológico. | Solicitud con un cambio de estado, una asignación y una reasignación. | Los eventos aparecen ordenados por fecha e incluyen `tipo = ESTADO` y `tipo = ASIGNACION`. | Pendiente |
+| UT-HIS-02 | Datos de la asignación | Verificar que cada evento de asignación identifica técnico, supervisor y fechas. | Asignación activa y asignación finalizada. | El evento incluye `tecnicoId`, `tecnicoNombre`, `asignadaEn` y `finalizadaEn`. | Pendiente |
+| UT-HIS-03 | Historial sin asignaciones | Verificar que una solicitud sin asignaciones solo muestra cambios de estado. | Solicitud `REGISTRADA` sin asignación. | El historial no falla y no contiene eventos de asignación. | Pendiente |
+| INT-40 | Historial tras reasignar | Verificar el historial con dos asignaciones persistidas. | Asignar, reasignar y consultar `GET /api/solicitudes/{id}/historial`. | Aparecen dos eventos de asignación con sus técnicos y fechas. | Pendiente |
+| API-30 | Contrato del historial | Verificar los campos nuevos del historial. | Misma consulta que INT-40. | Cada evento incluye `tipo`, `actorId`, `actorNombre`, `cambiadoEn` y, si aplica, `tecnicoId`, `tecnicoNombre`, `asignadaEn` y `finalizadaEn`. | Pendiente |
+
+### Dashboard por estado y responsable (RF-035)
+
+| ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
+|---|---|---|---|---|---|
+| UT-DSH-07 | Filtro por estado | Verificar que los indicadores se recalculan para un estado. | Solicitudes en `EN_ATENCION`, `RESUELTA` y `CERRADA`; filtro `estado=EN_ATENCION`. | Solo cuenta las solicitudes en `EN_ATENCION` y sus indicadores asociados. | Pendiente |
+| UT-DSH-08 | Filtro por responsable | Verificar que los indicadores se recalculan para un técnico. | Dos técnicos con asignaciones activas; filtro `responsableId` de uno. | Solo cuenta las solicitudes con asignación activa de ese técnico. | Pendiente |
+| UT-DSH-09 | Filtros combinados | Verificar la intersección de estado, responsable, fecha, categoría y prioridad. | Solicitudes que cumplen solo parte de los filtros; todos los filtros juntos. | Devuelve únicamente las solicitudes que cumplen todos los criterios. | Pendiente |
+| INT-41 | Dashboard filtrado por API | Verificar los filtros nuevos con datos persistidos. | `GET /api/dashboard?estado=EN_ATENCION&responsableId={id}`; token de supervisor. | Los indicadores corresponden al subconjunto filtrado. | Pendiente |
+| API-31 | Estado inválido | Verificar el rechazo de un estado que no existe. | `GET /api/dashboard?estado=INVENTADO`; token de supervisor. | Responde 400 con el formato de error habitual. | Pendiente |
+
+### Plazo incumplido (RF-043)
+
+| ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
+|---|---|---|---|---|---|
+| UT-SOL-18 | Plazo de revisión vencido | Verificar el booleano en una solicitud abierta. | Solicitud `REGISTRADA` con `limiteRevision` 06/07/2026 10:00; ahora 11:00. | `plazoIncumplido = true`. | Pendiente |
+| UT-SOL-19 | Plazo de revisión vigente | Verificar el booleano antes del vencimiento. | Misma solicitud; ahora 09:00. | `plazoIncumplido = false`. | Pendiente |
+| UT-SOL-20 | Plazo histórico al cerrar | Verificar que el cierre conserva el incumplimiento y que la duplicada no lo hereda. | Cerrada por resolución después del límite; cerrada a tiempo; cerrada como duplicada. | La cerrada tarde devuelve `true`; la cerrada a tiempo y la duplicada devuelven `false`. | Pendiente |
+| INT-42 | Plazo incumplido por API | Verificar el booleano en el detalle y el listado. | `GET /api/solicitudes/{id}` y `GET /api/solicitudes` con una solicitud vencida. | Ambos devuelven `plazoIncumplido = true`. | Pendiente |
+| API-32 | Contrato del booleano | Verificar el nombre y el tipo del campo. | Detalle de una solicitud con y sin incumplimiento. | El campo `plazoIncumplido` es booleano y siempre está presente. | Pendiente |
+
+### Autor de la calificación (RN-017)
+
+| ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
+|---|---|---|---|---|---|
+| UT-CAL-10 | Autor en el historial | Verificar que cada entrada del historial identifica al autor. | Calificación inicial y edición por el solicitante dueño. | Cada entrada incluye `autorId` y `autorNombre` del solicitante. | Pendiente |
+| UT-CAL-11 | Calificación ajena | Verificar que otro solicitante no puede calificar. | Solicitud de otro solicitante; token de un solicitante distinto. | El sistema rechaza la operación con 403. | Pendiente |
+| UT-CAL-12 | Edición conserva el autor | Verificar que editar la nota mantiene el mismo autor y agrega una entrada. | Calificación inicial y edición dentro de las 168 horas. | El historial conserva el autor y registra la nueva nota y fecha. | Pendiente |
+| INT-43 | Autor por API | Verificar el historial de calificación con datos persistidos. | `GET /api/solicitudes/{id}/calificacion`; token del dueño y del supervisor. | El historial devuelve el autor en cada entrada. | Pendiente |
+| API-33 | Contrato del autor | Verificar los campos nuevos de la calificación. | Misma consulta que INT-43. | Cada entrada incluye `autorId`, `autorNombre`, `nota`, `comentario` y `creadoEn`. | Pendiente |
+
+### Actualización del 4/12/2026
+
+| ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
+|---|---|---|---|---|---|
+| UT-REA-08 | Id de la reapertura pendiente | Verificar que el detalle devuelve el id de la reapertura pendiente. | Solicitud `RESUELTA` con reapertura `PENDIENTE`. | `reaperturaPendiente = true` y `reaperturaId` es el id de la reapertura. | Pasó |
+| UT-REA-09 | Sin reapertura pendiente | Verificar que el detalle devuelve `null` cuando no hay reapertura. | Solicitud sin reapertura pendiente. | `reaperturaPendiente = false` y `reaperturaId = null`. | Pasó |
+| UT-NOT-09 | Aviso a todos los supervisores | Verificar que el scheduler notifica a cada supervisor activo. | Solicitud vencida y dos supervisores activos. | Cada supervisor recibe su aviso. | Pasó |
+| UT-NOT-10 | Sin aviso sin vencidas | Verificar que el scheduler no crea avisos sin solicitudes vencidas. | Ninguna solicitud vencida. | No se crea ningún aviso. | Pasó |
+| UT-DSH-10 | Indicador de duplicadas | Verificar que el dashboard informa las duplicadas por separado. | Solicitudes normales y una confirmada como duplicada. | `duplicadas` cuenta la duplicada y `total` no la incluye. | Pasó |
