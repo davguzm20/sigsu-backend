@@ -156,6 +156,42 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("INT-40 y API-30 el historial incluye las asignaciones y sus datos")
+    void includesAssignmentsInTheHistory() throws Exception {
+        UsuarioEntity supervisor = createUser("sup", RolEnum.SUPERVISOR);
+        UsuarioEntity solicitante = createUser("sol", RolEnum.SOLICITANTE);
+        UsuarioEntity techOne = createUser("tec1", RolEnum.TECNICO);
+        UsuarioEntity techTwo = createUser("tec2", RolEnum.TECNICO);
+        CategoriaEntity categoria = createCategoria();
+        PrioridadEntity prioridad = prioridad("MEDIA");
+        AreaEntity area = createArea();
+        SolicitudEntity solicitud = createSolicitud(solicitante, EstadoSolicitudEnum.EN_EVALUACION);
+        solicitud.setCategoria(categoria);
+        solicitud.setPrioridad(prioridad);
+        solicitud.setArea(area);
+        solicitudRepository.save(solicitud);
+
+        mockMvc.perform(post("/api/solicitudes/" + solicitud.getId() + "/asignaciones")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tecnicoId\":" + techOne.getId() + "}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/solicitudes/" + solicitud.getId() + "/asignaciones")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tecnicoId\":" + techTwo.getId() + "}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/solicitudes/" + solicitud.getId() + "/historial")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.tipo == 'ASIGNACION')].tecnicoId")
+                        .value(org.hamcrest.Matchers.containsInAnyOrder(techOne.getId(), techTwo.getId())))
+                .andExpect(jsonPath("$[?(@.tipo == 'ESTADO')]").exists());
+    }
+
+    @Test
     @DisplayName("INT-35 la reasignación conserva el estado y el plazo de resolución")
     void reassignmentKeepsStateAndDeadline() throws Exception {
         UsuarioEntity supervisor = createUser("sup", RolEnum.SUPERVISOR);
