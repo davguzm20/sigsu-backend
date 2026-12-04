@@ -124,4 +124,4 @@ La confirmación por el supervisor exige una principal del mismo solicitante y d
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./mvnw -B clean test
 ```
 
-La corrida del 27/11/2026 dejó 200 pruebas en verde. La aplicación arrancó contra la base recreada de Clever Cloud, Flyway aplicó V1 a V6 y `ddl-auto: validate` pasó.
+La corrida del 4/12/2026 dejó 204 pruebas en verde. La aplicación arrancó contra la base recreada de Clever Cloud, Flyway aplicó V1 a V6 y `ddl-auto: validate` pasó.
