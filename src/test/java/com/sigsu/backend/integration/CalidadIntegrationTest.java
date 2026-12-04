@@ -59,6 +59,24 @@ class CalidadIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("INT-43 y API-33 la calificación expone el autor en su historial")
+    void exposesTheRatingAuthor() throws Exception {
+        Escenario escenario = escenarioResuelto(LocalDateTime.now().minusHours(2));
+
+        mockMvc.perform(post("/api/solicitudes/" + escenario.solicitud.getId() + "/calificacion")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(escenario.solicitante))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nota\":5,\"comentario\":\"Muy bien\"}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/solicitudes/" + escenario.solicitud.getId() + "/calificacion")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(escenario.solicitante)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.historial[0].autorId").value(escenario.solicitante.getId()))
+                .andExpect(jsonPath("$.historial[0].autorNombre").value("Nombre sol Apellido"));
+    }
+
+    @Test
     @DisplayName("INT-39 y API-29 el scheduler avisa al supervisor cuando una revisión vence")
     void notifiesOverdueReviews() throws Exception {
         Escenario escenario = escenarioResuelto(LocalDateTime.now().minusHours(2));
