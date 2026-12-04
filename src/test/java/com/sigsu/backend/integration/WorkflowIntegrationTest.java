@@ -202,7 +202,8 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
 
         mockMvc.perform(get("/api/dashboard").header(HttpHeaders.AUTHORIZATION, bearer(supervisor)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(1));
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.duplicadas").value(1));
 
         assertThat(historialEstadoRepository.findBySolicitudIdOrderByCambiadoEnAsc(duplicada.getId())).hasSize(1);
     }

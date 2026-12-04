@@ -55,7 +55,7 @@ class DashboardIntegrationTest extends IntegrationTestBase {
         inProgress.setPrioridad(medium);
         solicitudRepository.save(inProgress);
         assign(inProgress, techTwo, supervisor, null);
-        setCreatedAt(inProgress, LocalDateTime.of(2026, 1, 5, 14, 0));
+        setCreatedAt(inProgress, LocalDateTime.now().minusMinutes(10));
 
         SolicitudEntity registered = createSolicitud(solicitante, EstadoSolicitudEnum.REGISTRADA);
         registered.setCategoria(categoryB);
@@ -79,6 +79,7 @@ class DashboardIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.pendientes").value(2))
                 .andExpect(jsonPath("$.atendidas").value(2))
                 .andExpect(jsonPath("$.vencidas").value(1))
+                .andExpect(jsonPath("$.duplicadas").value(1))
                 .andExpect(jsonPath("$.porcentajeResuelto").value(50.0))
                 .andExpect(jsonPath("$.tiempoPromedioAtencionHoras").value(4.0))
                 .andExpect(jsonPath("$.calificacionPromedio").value(4.0))
