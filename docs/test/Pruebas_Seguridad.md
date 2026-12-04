@@ -72,7 +72,7 @@ Resultado: pendiente de ejecución. Los casos quedan en `Pendiente` hasta implem
 | SEG-32 | Swagger y actuator | Verificar la exposición de las rutas de soporte. | `GET /v3/api-docs`, `/swagger-ui.html` y `/actuator/health`; `GET /actuator/env` sin token. | Swagger y health responden según la configuración; `/actuator/env` responde 401 o 404. | Pasó |
 | SEG-33 | Fuerza bruta en login | Verificar si el login limita intentos fallidos. | Diez intentos fallidos seguidos con el mismo correo y luego el intento correcto. | Si no hay límite, se registra como hallazgo y riesgo aceptado; si se implementa, responde 429. | Hallazgo (sin límite de intentos) |
 | SEG-34 | Datos sensibles | Verificar que las respuestas y los logs no filtran secretos. | Revisión de respuestas de usuario, error y logs de arranque. | No aparecen contraseñas, hashes, `JWT_SECRET`, credenciales de base ni tokens completos. | Pasó |
-| SEG-35 | Dependencias y secretos | Verificar el análisis de componentes y de historial. | Ejecución de Trivy y Gitleaks. | Sin vulnerabilidades altas o críticas con corrección disponible y sin secretos reales en el repositorio. | Pendiente (workflow agregado, falta corrida) |
+| SEG-35 | Dependencias y secretos | Verificar el análisis de componentes y de historial. | Ejecución de Trivy y Gitleaks. | Sin vulnerabilidades altas o críticas con corrección disponible y sin secretos reales en el repositorio. | Pasó (Security 47447737124) |
 
 ## Cobertura OWASP
 
