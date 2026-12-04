@@ -32,7 +32,7 @@ public class NotificacionScheduler {
 
     @Scheduled(fixedDelayString = "${sigsu.notificaciones.intervalo-ms:300000}",
             initialDelayString = "${sigsu.notificaciones.retraso-inicial-ms:60000}")
-    @Transactional(readOnly = true)
+    @Transactional
     public void revisarVencimientos() {
         List<SolicitudEntity> abiertas = solicitudRepository.findByEstadoInOrderByCreadoEnAsc(
                 List.of(EstadoSolicitudEnum.REGISTRADA, EstadoSolicitudEnum.EN_EVALUACION,
