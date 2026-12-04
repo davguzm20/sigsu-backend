@@ -37,6 +37,19 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
                 .andReturn();
         Integer reaperturaId = JsonPath.read(request.getResponse().getContentAsString(), "$.id");
 
+        mockMvc.perform(get("/api/solicitudes/" + escenario.solicitud.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(escenario.supervisor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reaperturaPendiente").value(true))
+                .andExpect(jsonPath("$.reaperturaId").value(reaperturaId));
+
+        mockMvc.perform(get("/api/solicitudes?reaperturaPendiente=true")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(escenario.supervisor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(escenario.solicitud.getId()))
+                .andExpect(jsonPath("$[0].reaperturaId").value(reaperturaId));
+
         mockMvc.perform(put("/api/solicitudes/" + escenario.solicitud.getId() + "/reaperturas/" + reaperturaId)
                         .header(HttpHeaders.AUTHORIZATION, bearer(escenario.supervisor))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -52,6 +65,8 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.estado").value("EN_ATENCION"))
                 .andExpect(jsonPath("$.solucion").doesNotExist())
                 .andExpect(jsonPath("$.resueltaEn").doesNotExist())
+                .andExpect(jsonPath("$.reaperturaPendiente").value(false))
+                .andExpect(jsonPath("$.reaperturaId").doesNotExist())
                 .andExpect(jsonPath("$.responsableId").value(escenario.tecnico.getId()));
 
         mockMvc.perform(put("/api/solicitudes/" + escenario.solicitud.getId() + "/estado")
@@ -86,7 +101,8 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
                         .header(HttpHeaders.AUTHORIZATION, bearer(escenario.solicitante)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("RESUELTA"))
-                .andExpect(jsonPath("$.reaperturaPendiente").value(false));
+                .andExpect(jsonPath("$.reaperturaPendiente").value(false))
+                .andExpect(jsonPath("$.reaperturaId").doesNotExist());
 
         mockMvc.perform(put("/api/solicitudes/" + escenario.solicitud.getId() + "/estado")
                         .header(HttpHeaders.AUTHORIZATION, bearer(escenario.supervisor))

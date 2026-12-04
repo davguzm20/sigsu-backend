@@ -179,6 +179,25 @@ class ReaperturaServiceTest {
                 .hasMessage("La reapertura ya fue decidida");
     }
 
+    @Test
+    @DisplayName("UT-REA-08 devuelve el id de la reapertura pendiente")
+    void returnsPendingId() {
+        ReaperturaEntity reapertura = pendiente(solicitud(EstadoSolicitudEnum.RESUELTA));
+        when(reaperturaRepository.findFirstBySolicitudIdAndEstadoOrderBySolicitadaEnDesc(
+                1, EstadoReaperturaEnum.PENDIENTE)).thenReturn(Optional.of(reapertura));
+
+        assertThat(reaperturaService.pendienteId(1)).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("UT-REA-09 devuelve null sin reapertura pendiente")
+    void returnsNullWithoutPendingReopening() {
+        when(reaperturaRepository.findFirstBySolicitudIdAndEstadoOrderBySolicitadaEnDesc(
+                1, EstadoReaperturaEnum.PENDIENTE)).thenReturn(Optional.empty());
+
+        assertThat(reaperturaService.pendienteId(1)).isNull();
+    }
+
     private ReaperturaEntity pendiente(SolicitudEntity solicitud) {
         ReaperturaEntity reapertura = new ReaperturaEntity();
         ReflectionTestUtils.setField(reapertura, "id", 7);
