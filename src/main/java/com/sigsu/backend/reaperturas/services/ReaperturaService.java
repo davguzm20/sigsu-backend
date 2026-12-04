@@ -112,6 +112,14 @@ public class ReaperturaService {
         return reaperturaRepository.existsBySolicitudIdAndEstado(solicitudId, EstadoReaperturaEnum.PENDIENTE);
     }
 
+    @Transactional(readOnly = true)
+    public Integer pendienteId(Integer solicitudId) {
+        return reaperturaRepository
+                .findFirstBySolicitudIdAndEstadoOrderBySolicitadaEnDesc(solicitudId, EstadoReaperturaEnum.PENDIENTE)
+                .map(ReaperturaEntity::getId)
+                .orElse(null);
+    }
+
     private void aprobar(SolicitudEntity solicitud, ReaperturaEntity reapertura, UsuarioEntity supervisor) {
         AsignacionEntity asignacion = asignacionRepository.findFirstBySolicitudIdAndFinalizadaEnIsNull(solicitud.getId())
                 .orElse(null);

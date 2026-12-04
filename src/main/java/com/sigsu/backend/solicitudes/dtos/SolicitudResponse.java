@@ -39,6 +39,7 @@ public class SolicitudResponse {
     private final String solicitudPrincipalCodigo;
     private final CalificacionItemResponse calificacion;
     private final Boolean reaperturaPendiente;
+    private final Integer reaperturaId;
     private final OffsetDateTime resueltaEn;
     private final OffsetDateTime cerradaEn;
     private final OffsetDateTime creadoEn;
@@ -50,7 +51,7 @@ public class SolicitudResponse {
                              Integer areaId, String areaNombre, Integer responsableId, String responsableNombre,
                              String solucion, OffsetDateTime limiteRevision, OffsetDateTime limiteResolucion,
                              String tipoCierre, Integer solicitudPrincipalId, String solicitudPrincipalCodigo,
-                             CalificacionItemResponse calificacion, Boolean reaperturaPendiente,
+                             CalificacionItemResponse calificacion, Boolean reaperturaPendiente, Integer reaperturaId,
                              OffsetDateTime resueltaEn, OffsetDateTime cerradaEn, OffsetDateTime creadoEn,
                              OffsetDateTime actualizadoEn) {
         this.id = id;
@@ -78,6 +79,7 @@ public class SolicitudResponse {
         this.solicitudPrincipalCodigo = solicitudPrincipalCodigo;
         this.calificacion = calificacion;
         this.reaperturaPendiente = reaperturaPendiente;
+        this.reaperturaId = reaperturaId;
         this.resueltaEn = resueltaEn;
         this.cerradaEn = cerradaEn;
         this.creadoEn = creadoEn;
@@ -86,7 +88,8 @@ public class SolicitudResponse {
 
     public static SolicitudResponse from(SolicitudEntity solicitud, AsignacionEntity asignacion,
                                          LocalDateTime limiteRevision, LocalDateTime limiteResolucion,
-                                         CalificacionEntity calificacion, boolean reaperturaPendiente) {
+                                         CalificacionEntity calificacion, Integer reaperturaId) {
+        boolean reaperturaPendiente = reaperturaId != null;
         CategoriaEntity categoria = solicitud.getCategoria();
         PrioridadEntity prioridad = solicitud.getPrioridad();
         AreaEntity area = solicitud.getArea();
@@ -119,6 +122,7 @@ public class SolicitudResponse {
                 principal == null ? null : principal.getCodigo(),
                 calificacion == null ? null : CalificacionItemResponse.from(calificacion),
                 reaperturaPendiente,
+                reaperturaId,
                 Tiempo.aLima(solicitud.getResueltaEn()),
                 Tiempo.aLima(solicitud.getCerradaEn()),
                 Tiempo.aLima(solicitud.getCreadoEn()),
@@ -223,6 +227,10 @@ public class SolicitudResponse {
 
     public Boolean getReaperturaPendiente() {
         return reaperturaPendiente;
+    }
+
+    public Integer getReaperturaId() {
+        return reaperturaId;
     }
 
     public OffsetDateTime getResueltaEn() {
