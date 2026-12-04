@@ -47,6 +47,7 @@ public class NotificacionResponse {
             case DUPLICADA -> "La solicitud " + codigo + " fue cerrada por duplicidad";
             case REAPERTURA -> "La solicitud " + codigo + " tiene novedades de reapertura";
             case REVISION -> "La solicitud " + codigo + " tiene una calificación baja pendiente de revisión";
+            case REVISION_VENCIDA -> "La revisión por calificación baja de la solicitud " + codigo + " venció";
             case VENCIMIENTO -> "La solicitud " + codigo + " superó el plazo de su estado";
         };
     }

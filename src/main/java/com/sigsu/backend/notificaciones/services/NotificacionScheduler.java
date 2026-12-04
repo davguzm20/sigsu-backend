@@ -3,6 +3,9 @@ package com.sigsu.backend.notificaciones.services;
 import com.sigsu.backend.auth.entities.RolEnum;
 import com.sigsu.backend.auth.entities.UsuarioEntity;
 import com.sigsu.backend.auth.repositories.UsuarioRepository;
+import com.sigsu.backend.calificaciones.entities.RevisionEntity;
+import com.sigsu.backend.calificaciones.repositories.RevisionRepository;
+import com.sigsu.backend.common.time.Tiempo;
 import com.sigsu.backend.notificaciones.entities.TipoEventoEnum;
 import com.sigsu.backend.sla.services.SlaService;
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
@@ -18,13 +21,16 @@ import java.util.List;
 public class NotificacionScheduler {
 
     private final SolicitudRepository solicitudRepository;
+    private final RevisionRepository revisionRepository;
     private final UsuarioRepository usuarioRepository;
     private final SlaService slaService;
     private final NotificacionService notificacionService;
 
-    public NotificacionScheduler(SolicitudRepository solicitudRepository, UsuarioRepository usuarioRepository,
-                                 SlaService slaService, NotificacionService notificacionService) {
+    public NotificacionScheduler(SolicitudRepository solicitudRepository, RevisionRepository revisionRepository,
+                                 UsuarioRepository usuarioRepository, SlaService slaService,
+                                 NotificacionService notificacionService) {
         this.solicitudRepository = solicitudRepository;
+        this.revisionRepository = revisionRepository;
         this.usuarioRepository = usuarioRepository;
         this.slaService = slaService;
         this.notificacionService = notificacionService;
@@ -49,6 +55,17 @@ public class NotificacionScheduler {
                 notificacionService.crearSiNoExiste(solicitud.getId(), supervisor.getId(),
                         TipoEventoEnum.VENCIMIENTO,
                         solicitud.getEstado().name() + "-" + supervisor.getId());
+            }
+        }
+
+        List<RevisionEntity> revisionesVencidas = revisionRepository
+                .findByCerradaEnIsNullAndVenceEnLessThanEqualOrderByVenceEnAsc(Tiempo.ahoraUtc());
+
+        for (RevisionEntity revision : revisionesVencidas) {
+            for (UsuarioEntity supervisor : supervisores) {
+                notificacionService.crearSiNoExiste(revision.getSolicitud().getId(), supervisor.getId(),
+                        TipoEventoEnum.REVISION_VENCIDA,
+                        "revision-" + revision.getId() + "-" + supervisor.getId());
             }
         }
     }

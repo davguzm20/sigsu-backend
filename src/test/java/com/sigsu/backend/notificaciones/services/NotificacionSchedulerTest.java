@@ -3,6 +3,7 @@ package com.sigsu.backend.notificaciones.services;
 import com.sigsu.backend.auth.entities.RolEnum;
 import com.sigsu.backend.auth.entities.UsuarioEntity;
 import com.sigsu.backend.auth.repositories.UsuarioRepository;
+import com.sigsu.backend.calificaciones.repositories.RevisionRepository;
 import com.sigsu.backend.notificaciones.entities.TipoEventoEnum;
 import com.sigsu.backend.sla.services.SlaService;
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
@@ -29,6 +30,9 @@ class NotificacionSchedulerTest {
 
     @Mock
     private SolicitudRepository solicitudRepository;
+
+    @Mock
+    private RevisionRepository revisionRepository;
 
     @Mock
     private UsuarioRepository usuarioRepository;
