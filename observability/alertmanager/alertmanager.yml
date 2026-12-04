@@ -1,0 +1,37 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: blackhole
+  group_by: [alertname, service]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: blackhole
+      repeat_interval: 1h
+
+# En un despliegue real, reemplazar blackhole por Slack, correo o PagerDuty.
+# Ejemplo de receptor por webhook:
+#
+# receivers:
+#   - name: sigsu-webhook
+#     webhook_configs:
+#       - url: https://hooks.slack.com/services/REEMPLAZAR
+#         send_resolved: true
+receivers:
+  - name: blackhole
+
+inhibit_rules:
+  - source_matchers: ['alertname="SigsuBackendDown"']
+    target_matchers: ['service="sigsu-backend"']
+    equal: [service]
+
+  - source_matchers: ['alertname="SigsuErrorRateCritical"']
+    target_matchers: ['alertname="SigsuErrorRateWarning"']
+    equal: [service]
+
+  - source_matchers: ['alertname="SigsuJvmHeapCritical"']
+    target_matchers: ['alertname="SigsuJvmHeapHigh"']
+    equal: [service]

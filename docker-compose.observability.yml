@@ -1,0 +1,124 @@
+services:
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: sigsu-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z
+      - ./observability/prometheus/rules:/etc/prometheus/rules:ro,Z
+      - prometheus-data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - alertmanager
+    networks:
+      - sigsu-observability
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: sigsu-alertmanager
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro,Z
+      - alertmanager-data:/alertmanager
+    networks:
+      - sigsu-observability
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    container_name: sigsu-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro,Z
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro,Z
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+    networks:
+      - sigsu-observability
+
+  tempo:
+    image: grafana/tempo:2.7.1
+    container_name: sigsu-tempo
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/config.yml"]
+    ports:
+      - "3200:3200"
+    volumes:
+      - ./observability/tempo/tempo.yml:/etc/tempo/config.yml:ro,Z
+      - tempo-data:/var/tempo
+    networks:
+      - sigsu-observability
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    container_name: sigsu-otel-collector
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol-contrib/config.yml"]
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./observability/otel-collector/config.yml:/etc/otelcol-contrib/config.yml:ro,Z
+    depends_on:
+      - tempo
+    networks:
+      - sigsu-observability
+
+  loki:
+    image: grafana/loki:3.4.2
+    container_name: sigsu-loki
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./observability/loki/loki.yml:/etc/loki/loki.yml:ro,Z
+      - loki-data:/loki
+    networks:
+      - sigsu-observability
+
+  promtail:
+    image: grafana/promtail:3.4.2
+    container_name: sigsu-promtail
+    restart: unless-stopped
+    command: ["-config.file=/etc/promtail/promtail.yml"]
+    volumes:
+      - ./observability/promtail/promtail.yml:/etc/promtail/promtail.yml:ro,Z
+      - ./logs:/var/log/sigsu:ro,Z
+    depends_on:
+      - loki
+    networks:
+      - sigsu-observability
+
+networks:
+  sigsu-observability:
+    name: sigsu-observability
+
+volumes:
+  prometheus-data:
+  alertmanager-data:
+  grafana-data:
+  tempo-data:
+  loki-data:
