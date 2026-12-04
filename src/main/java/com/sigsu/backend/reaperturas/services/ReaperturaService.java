@@ -15,6 +15,7 @@ import com.sigsu.backend.reaperturas.dtos.ReaperturaResponse;
 import com.sigsu.backend.reaperturas.entities.EstadoReaperturaEnum;
 import com.sigsu.backend.reaperturas.entities.ReaperturaEntity;
 import com.sigsu.backend.reaperturas.repositories.ReaperturaRepository;
+import com.sigsu.backend.sla.services.SlaService;
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.entities.HistorialEstadoEntity;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
@@ -33,22 +34,25 @@ public class ReaperturaService {
     private static final String ALREADY_PENDING = "La solicitud ya tiene una reapertura pendiente";
     private static final String ALREADY_DECIDED = "La reapertura ya fue decidida";
     private static final String NO_LONGER_RESOLVED = "La solicitud ya no está resuelta";
+    private static final String DECISION_WINDOW_EXPIRED = "El plazo para decidir la reapertura ya venció";
 
     private final ReaperturaRepository reaperturaRepository;
     private final SolicitudRepository solicitudRepository;
     private final AsignacionRepository asignacionRepository;
     private final HistorialEstadoRepository historialEstadoRepository;
     private final NotificacionService notificacionService;
+    private final SlaService slaService;
 
     public ReaperturaService(ReaperturaRepository reaperturaRepository, SolicitudRepository solicitudRepository,
                              AsignacionRepository asignacionRepository,
                              HistorialEstadoRepository historialEstadoRepository,
-                             NotificacionService notificacionService) {
+                             NotificacionService notificacionService, SlaService slaService) {
         this.reaperturaRepository = reaperturaRepository;
         this.solicitudRepository = solicitudRepository;
         this.asignacionRepository = asignacionRepository;
         this.historialEstadoRepository = historialEstadoRepository;
         this.notificacionService = notificacionService;
+        this.slaService = slaService;
     }
 
     @Transactional
@@ -90,6 +94,9 @@ public class ReaperturaService {
         }
         if (solicitud.getEstado() != EstadoSolicitudEnum.RESUELTA) {
             throw new BusinessRuleException(NO_LONGER_RESOLVED);
+        }
+        if (slaService.vencida(solicitud)) {
+            throw new BusinessRuleException(DECISION_WINDOW_EXPIRED);
         }
 
         reapertura.setSupervisor(supervisor);

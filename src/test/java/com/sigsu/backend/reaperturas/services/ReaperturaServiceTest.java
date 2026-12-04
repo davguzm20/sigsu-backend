@@ -14,6 +14,7 @@ import com.sigsu.backend.reaperturas.dtos.ReaperturaResponse;
 import com.sigsu.backend.reaperturas.entities.EstadoReaperturaEnum;
 import com.sigsu.backend.reaperturas.entities.ReaperturaEntity;
 import com.sigsu.backend.reaperturas.repositories.ReaperturaRepository;
+import com.sigsu.backend.sla.services.SlaService;
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.entities.HistorialEstadoEntity;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
@@ -55,6 +56,9 @@ class ReaperturaServiceTest {
     @Mock
     private NotificacionService notificacionService;
 
+    @Mock
+    private SlaService slaService;
+
     private ReaperturaService reaperturaService;
     private UsuarioEntity solicitante;
     private UsuarioEntity supervisor;
@@ -62,7 +66,7 @@ class ReaperturaServiceTest {
     @BeforeEach
     void setUp() {
         reaperturaService = new ReaperturaService(reaperturaRepository, solicitudRepository, asignacionRepository,
-                historialEstadoRepository, notificacionService);
+                historialEstadoRepository, notificacionService, slaService);
         solicitante = user(1, RolEnum.SOLICITANTE);
         supervisor = user(3, RolEnum.SUPERVISOR);
     }
