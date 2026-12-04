@@ -44,6 +44,31 @@ class SlaIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("INT-42 y API-32 el detalle y el listado exponen el plazo incumplido")
+    void exposesTheOverdueFlag() throws Exception {
+        UsuarioEntity solicitante = createUser("sol", RolEnum.SOLICITANTE);
+        SolicitudEntity vencida = createSolicitud(solicitante, EstadoSolicitudEnum.REGISTRADA);
+        setCreatedAt(vencida, LocalDateTime.now().minusDays(10));
+        SolicitudEntity vigente = createSolicitud(solicitante, EstadoSolicitudEnum.REGISTRADA);
+
+        mockMvc.perform(get("/api/solicitudes/" + vencida.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(solicitante)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plazoIncumplido").value(true));
+
+        mockMvc.perform(get("/api/solicitudes/" + vigente.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(solicitante)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plazoIncumplido").value(false));
+
+        mockMvc.perform(get("/api/solicitudes")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(solicitante)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].plazoIncumplido").value(false))
+                .andExpect(jsonPath("$[1].plazoIncumplido").value(true));
+    }
+
+    @Test
     @DisplayName("INT-22 clasificar pasa a EN_EVALUACION y recalcula el límite de resolución")
     void classifiesAndRecalculatesTheDeadline() throws Exception {
         UsuarioEntity supervisor = createUser("sup", RolEnum.SUPERVISOR);
