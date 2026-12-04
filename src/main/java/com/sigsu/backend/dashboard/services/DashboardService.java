@@ -61,6 +61,9 @@ public class DashboardService {
     public DashboardResponse build(LocalDate desde, LocalDate hasta, Integer categoriaId, Integer prioridadId) {
         List<SolicitudEntity> todas = solicitudRepository.findAll(
                 buildSpecification(desde, hasta, categoriaId, prioridadId), CREATED_DESC);
+        long duplicadas = todas.stream()
+                .filter(solicitud -> solicitud.getTipoCierre() == TipoCierreEnum.DUPLICADA)
+                .count();
         List<SolicitudEntity> solicitudes = todas.stream()
                 .filter(solicitud -> solicitud.getTipoCierre() != TipoCierreEnum.DUPLICADA)
                 .toList();
@@ -93,6 +96,7 @@ public class DashboardService {
                 pendientes,
                 atendidas,
                 vencidas,
+                duplicadas,
                 porcentajeResuelto,
                 tiempoPromedio,
                 calificacionPromedio,
