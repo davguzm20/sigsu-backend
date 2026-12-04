@@ -190,7 +190,7 @@ La implementación de la ERS 1.2 agregó los siguientes grupos. Todos se ejecuta
 
 | ID | Título | Resultado esperado | Estado |
 |---|---|---|---|
-| UT-DUP-01 a UT-DUP-10 | Normalización y vínculo | Tildes, puntuación, espacios, coincidencia, autorreferencia, otro dueño, principal duplicada, otro asunto, ciclo y cierre. | Pasó |
+| UT-DUP-01 a UT-DUP-12 | Normalización y vínculo | Tildes, puntuación, espacios, coincidencia, autorreferencia, otro dueño, principal duplicada, distinta redacción con la misma categoría, categoría distinta, categoría pendiente, ciclo y cierre. | Pasó |
 | UT-USR-09 y UT-USR-10 | Registro público | Fuerza `SOLICITANTE`, conserva el vínculo y rechaza el correo repetido. | Pasó |
 | INT-15 e INT-16 | Registro público | 201 con rol `SOLICITANTE` aunque se envíe otro rol; 409 con correo repetido. | Pasó |
 | INT-17 a INT-20 | Prevención | 409 con `codigo`, `solicitudExistenteId` y `solicitudExistenteCodigo`; normaliza y no bloquea ubicaciones, solicitantes ni solicitudes cerradas distintas. | Pasó |
@@ -216,6 +216,7 @@ La implementación de la ERS 1.2 agregó los siguientes grupos. Todos se ejecuta
 | INT-34 | Cierre bloqueado | Una reapertura pendiente impide cerrar. | Pasó |
 | INT-35 | Reasignación | Conserva estado y `limiteResolucion`. | Pasó |
 | INT-36 e INT-37 | Duplicado | Cierra con `tipoCierre = DUPLICADA`, excluye del dashboard y rechaza autorreferencia o principal ajena. | Pasó |
+| INT-44 | Duplicado con distinta redacción | Mismo solicitante y categoría, títulos distintos; responde 200 y cierra como `DUPLICADA`. | Pasó |
 
 ### API
 

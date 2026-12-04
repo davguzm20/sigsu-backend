@@ -14,6 +14,7 @@ Los casos existentes están en `Casos_Prueba.md`. Los nuevos se planificaron el 
 | RF-022 | UT-HIS-01 a UT-HIS-03, INT-40, API-30, FUN-22 | Historial con estados y asignaciones |
 | RF-035 | UT-DSH-07 a UT-DSH-09, INT-41, API-31, FUN-29 | Filtros por estado y responsable |
 | RF-043 | UT-SOL-18 a UT-SOL-20, INT-42, API-32 | Booleano de plazo incumplido |
+| RF-044 | UT-DUP-07, UT-DUP-11, UT-DUP-12, INT-36, INT-44 | Confirmación manual de duplicados con distinta redacción y misma categoría |
 | RF-045 | UT-REA-08, UT-REA-09, WorkflowIntegrationTest, FUN-13 | Id y filtro de reapertura pendiente |
 | RF-028 | UT-DSH-10, DashboardServiceTest, DashboardIntegrationTest, FUN-15 | Indicador de duplicadas separado |
 

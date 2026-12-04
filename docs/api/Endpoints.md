@@ -98,7 +98,7 @@ Al registrar, el sistema normaliza título y ubicación, bloquea la fila del sol
 }
 ```
 
-La confirmación por el supervisor exige una principal del mismo solicitante y del mismo asunto, rechaza autorreferencias y ciclos, y cierra la duplicada con `tipoCierre = DUPLICADA` sin borrar evidencias ni historial.
+La confirmación por el supervisor exige una principal del mismo solicitante y, cuando ambas solicitudes ya están clasificadas, la misma categoría. El título puede estar redactado distinto porque el supervisor valida el asunto con el motivo. Rechaza autorreferencias, ciclos y principales duplicadas, y cierra la duplicada con `tipoCierre = DUPLICADA` sin borrar evidencias ni historial.
 
 ## Plazos, políticas y calendario
 
