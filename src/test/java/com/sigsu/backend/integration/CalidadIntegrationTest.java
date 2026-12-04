@@ -2,13 +2,16 @@ package com.sigsu.backend.integration;
 
 import com.sigsu.backend.auth.entities.RolEnum;
 import com.sigsu.backend.auth.entities.UsuarioEntity;
+import com.sigsu.backend.calificaciones.entities.RevisionEntity;
 import com.sigsu.backend.catalogos.entities.AreaEntity;
 import com.sigsu.backend.catalogos.entities.CategoriaEntity;
 import com.sigsu.backend.catalogos.entities.PrioridadEntity;
+import com.sigsu.backend.notificaciones.services.NotificacionScheduler;
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
@@ -22,6 +25,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class CalidadIntegrationTest extends IntegrationTestBase {
+
+    @Autowired
+    private NotificacionScheduler notificacionScheduler;
 
     @Test
     @DisplayName("INT-27 una nota baja crea la revisión y el aviso del supervisor")
@@ -50,6 +56,30 @@ class CalidadIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$[0].tipoEvento").value("REVISION"))
                 .andExpect(jsonPath("$[0].solicitudCodigo").value(escenario.solicitud.getCodigo()))
                 .andExpect(jsonPath("$[0].leida").value(false));
+    }
+
+    @Test
+    @DisplayName("INT-39 y API-29 el scheduler avisa al supervisor cuando una revisión vence")
+    void notifiesOverdueReviews() throws Exception {
+        Escenario escenario = escenarioResuelto(LocalDateTime.now().minusHours(2));
+        RevisionEntity revision = new RevisionEntity();
+        revision.setSolicitud(escenario.solicitud);
+        revision.setCausa("Calificación baja");
+        revision.setVenceEn(LocalDateTime.now().minusHours(1));
+        revisionRepository.save(revision);
+
+        notificacionScheduler.revisarVencimientos();
+
+        mockMvc.perform(get("/api/notificaciones")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(escenario.supervisor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.tipoEvento == 'REVISION_VENCIDA')]").exists())
+                .andExpect(jsonPath("$[0].mensaje").value(org.hamcrest.Matchers.containsString("venció")));
+
+        mockMvc.perform(get("/api/notificaciones")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(escenario.solicitante)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test

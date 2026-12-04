@@ -144,6 +144,20 @@ class NotificacionServiceTest {
                 eq("VENCIMIENTO:1:EN_ATENCION-3"), any());
     }
 
+    @Test
+    @DisplayName("UT-NOT-11 el aviso de revisión vencida identifica la solicitud")
+    void describesTheOverdueReviewNotice() {
+        UsuarioEntity supervisor = user(3, RolEnum.SUPERVISOR);
+        when(notificacionRepository.findByDestinatarioIdOrderByCreadoEnDesc(3))
+                .thenReturn(List.of(notificacion(supervisor, TipoEventoEnum.REVISION_VENCIDA)));
+
+        List<NotificacionResponse> response = notificacionService.listar(supervisor);
+
+        assertThat(response.getFirst().getMensaje())
+                .contains("SOL-2026-000001")
+                .contains("venció");
+    }
+
     private NotificacionEntity notificacion(UsuarioEntity user, TipoEventoEnum tipo) {
         NotificacionEntity notificacion = new NotificacionEntity();
         ReflectionTestUtils.setField(notificacion, "id", 5);
