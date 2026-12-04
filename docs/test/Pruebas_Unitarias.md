@@ -2,9 +2,16 @@
 
 Objetivo: verificar las reglas de negocio y los componentes del backend de forma aislada.
 
-Alcance: 159 pruebas unitarias con JUnit 5 y Mockito, sobre JDK 21. La evidencia está en `target/surefire-reports/`.
+Alcance: 160 pruebas unitarias base con JUnit 5 y Mockito, sobre JDK 21. La evidencia está en `target/surefire-reports/`.
 
-Fecha de ejecución: 4/12/2026. Resultado: 159 pruebas unitarias, 0 fallos.
+Fecha de ejecución: 4/12/2026. Resultado base: 160 pruebas unitarias, 0 fallos.
+
+La rama de observabilidad agrega 19 pruebas unitarias/API. El total unitario de la suite consolidada es 179.
+
+> Actualización 04/12/2026: la rama de observabilidad añade 19 pruebas unitarias/API y
+> 6 pruebas de integración. El detalle está en
+> [`Pruebas_Observabilidad.md`](Pruebas_Observabilidad.md). La corrida consolidada tiene
+> 179 pruebas unitarias y 272 pruebas totales.
 
 ## Unitarias
 

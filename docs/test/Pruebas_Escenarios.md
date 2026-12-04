@@ -26,4 +26,5 @@
 | ESC-22 | Autor de la calificación | El historial de calificación muestra quién calificó, la fecha, la nota y el comentario. |
 | ESC-23 | Indicador de duplicadas | El supervisor consulta el dashboard y ve el indicador de duplicadas separado de las demás métricas. |
 | ESC-24 | Filtro de reapertura pendiente | El supervisor filtra las solicitudes que tienen una reapertura pendiente y las revisa. |
+| ESC-25 | Observabilidad | Ante un incidente, el equipo consulta salud, métricas, dashboard, logs con `requestId`, trazas con `traceId` y el runbook de la alerta para identificar causa y mitigación. |
 
