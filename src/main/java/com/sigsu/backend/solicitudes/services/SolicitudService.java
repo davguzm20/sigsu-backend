@@ -419,6 +419,7 @@ public class SolicitudService {
                 asignacion,
                 slaService.limiteEstado(solicitud),
                 slaService.limiteResolucion(solicitud),
+                slaService.plazoIncumplido(solicitud),
                 calificacionService.vigente(solicitud.getId()),
                 reaperturaService.pendienteId(solicitud.getId()));
     }

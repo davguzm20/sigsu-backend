@@ -13,6 +13,7 @@ import com.sigsu.backend.sla.repositories.PoliticaRepository;
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.entities.HistorialEstadoEntity;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
+import com.sigsu.backend.solicitudes.entities.TipoCierreEnum;
 import com.sigsu.backend.solicitudes.repositories.HistorialEstadoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -183,6 +184,27 @@ public class SlaService {
         }
 
         return false;
+    }
+
+    public boolean plazoIncumplido(SolicitudEntity solicitud) {
+        if (solicitud.getEstado() != EstadoSolicitudEnum.CERRADA) {
+            return vencida(solicitud);
+        }
+        if (solicitud.getTipoCierre() != TipoCierreEnum.RESUELTA || solicitud.getResueltaEn() == null
+                || solicitud.getCerradaEn() == null) {
+            return false;
+        }
+
+        LocalDateTime limite = limiteRevision(solicitud, solicitud.getResueltaEn());
+        return solicitud.getCerradaEn().isAfter(limite);
+    }
+
+    private LocalDateTime limiteRevision(SolicitudEntity solicitud, LocalDateTime inicio) {
+        PoliticaEntity politica = solicitud.getPolitica();
+        PrioridadEntity prioridad = prioridadDe(solicitud.getPrioridad());
+        int horas = horasDe(politica, prioridad, solicitud.getCategoria(), EstadoSolicitudEnum.RESUELTA);
+
+        return sumarHorasHabiles(inicio, horas, politica, feriadosDe(solicitud.getCalendarioVersion()));
     }
 
     public double horasHabilesEntre(LocalDateTime desdeUtc, LocalDateTime hastaUtc, PoliticaEntity politica,
