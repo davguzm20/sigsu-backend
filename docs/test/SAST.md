@@ -6,7 +6,7 @@ Alcance: repositorio `sigsu-backend`, rama `test`, historial completo de Git y d
 
 Herramientas: CodeQL para Java, Trivy para dependencias, secretos y configuración, y Gitleaks para el historial. Los reportes se publican como SARIF y se guardan como artefactos de GitHub Actions.
 
-Resultado: pendiente de ejecución. Los casos quedan en `Pendiente` hasta agregar los workflows.
+Resultado: el workflow `security.yml` ya está en el repositorio. Los casos quedan en `Pendiente` hasta la primera corrida en GitHub Actions.
 
 | ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
 |---|---|---|---|---|---|
