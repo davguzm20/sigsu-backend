@@ -46,8 +46,10 @@ Los casos existentes están en `Casos_Prueba.md`. Los nuevos se planificaron el 
 | Carga | `Pruebas_Carga.md` |
 | Estrés | `Pruebas_Estres.md` |
 
-## Pendiente de completar
+## Estado
 
-- Mapear una a una las 31 historias de usuario del SRS contra los casos funcionales.
-- Agregar la columna de RF y RN a cada fila de `Casos_Prueba.md` cuando se ejecute la prueba.
-- Registrar el resultado y la evidencia de cada caso en su documento.
+- Los seis gaps del SRS están implementados y sus casos están en `Pasó` en `Casos_Prueba.md`.
+- La corrida del 4/12/2026 dejó 228 pruebas en verde.
+- Queda mapear una a una las 31 historias de usuario contra los casos funcionales.
+- Queda agregar la columna de RF y RN a cada fila de `Casos_Prueba.md`.
+- Queda registrar la evidencia de las pruebas de seguridad, SAST, DAST, carga y estrés cuando se ejecuten.
