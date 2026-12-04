@@ -2,6 +2,7 @@ package com.sigsu.backend.solicitudes.services;
 
 import com.sigsu.backend.auth.entities.RolEnum;
 import com.sigsu.backend.auth.entities.UsuarioEntity;
+import com.sigsu.backend.catalogos.entities.CategoriaEntity;
 import com.sigsu.backend.common.exceptions.BusinessRuleException;
 import com.sigsu.backend.common.exceptions.ResourceNotFoundException;
 import com.sigsu.backend.notificaciones.services.NotificacionService;
@@ -128,15 +129,47 @@ class DuplicadoServiceTest {
     }
 
     @Test
-    @DisplayName("UT-DUP-07 rechaza una principal con otro asunto")
-    void rejectsDifferentSubject() {
-        SolicitudEntity duplicada = solicitud(12, EstadoSolicitudEnum.REGISTRADA, "Falla de red", "Laboratorio 3");
-        SolicitudEntity principal = solicitud(11, EstadoSolicitudEnum.EN_ATENCION, "Falla de impresora", "Laboratorio 3");
+    @DisplayName("UT-DUP-07 acepta distinta redacción si la categoría coincide")
+    void acceptsDifferentWordingWithSameCategory() {
+        SolicitudEntity duplicada = solicitud(12, EstadoSolicitudEnum.REGISTRADA,
+                "El proyector del 205 no da imagen", "Salon 205");
+        SolicitudEntity principal = solicitud(11, EstadoSolicitudEnum.EN_ATENCION,
+                "Proyector no enciende en salon 205", "Salon 205");
+        CategoriaEntity categoria = categoria(7);
+        duplicada.setCategoria(categoria);
+        principal.setCategoria(categoria);
+        when(solicitudRepository.findById(11)).thenReturn(Optional.of(principal));
+
+        assertThat(duplicadoService.validarPrincipal(duplicada, 11)).isSameAs(principal);
+    }
+
+    @Test
+    @DisplayName("UT-DUP-11 rechaza una principal con otra categoría")
+    void rejectsDifferentCategory() {
+        SolicitudEntity duplicada = solicitud(12, EstadoSolicitudEnum.REGISTRADA,
+                "El proyector del 205 no da imagen", "Salon 205");
+        SolicitudEntity principal = solicitud(11, EstadoSolicitudEnum.EN_ATENCION,
+                "Proyector no enciende en salon 205", "Salon 205");
+        duplicada.setCategoria(categoria(7));
+        principal.setCategoria(categoria(8));
         when(solicitudRepository.findById(11)).thenReturn(Optional.of(principal));
 
         assertThatThrownBy(() -> duplicadoService.validarPrincipal(duplicada, 11))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessage("La solicitud principal debe tener el mismo asunto");
+                .hasMessage("La solicitud principal debe tener la misma categoría");
+    }
+
+    @Test
+    @DisplayName("UT-DUP-12 permite confirmar si una solicitud aún no tiene categoría")
+    void allowsOneUnclassifiedRequest() {
+        SolicitudEntity duplicada = solicitud(12, EstadoSolicitudEnum.REGISTRADA,
+                "El proyector del 205 no da imagen", "Salon 205");
+        SolicitudEntity principal = solicitud(11, EstadoSolicitudEnum.EN_ATENCION,
+                "Proyector no enciende en salon 205", "Salon 205");
+        duplicada.setCategoria(categoria(7));
+        when(solicitudRepository.findById(11)).thenReturn(Optional.of(principal));
+
+        assertThat(duplicadoService.validarPrincipal(duplicada, 11)).isSameAs(principal);
     }
 
     @Test
@@ -193,6 +226,14 @@ class DuplicadoServiceTest {
         solicitud.setEstado(estado);
         solicitud.setSolicitante(solicitante);
         return solicitud;
+    }
+
+    private CategoriaEntity categoria(Integer id) {
+        CategoriaEntity categoria = new CategoriaEntity();
+        ReflectionTestUtils.setField(categoria, "id", id);
+        categoria.setCodigo("CAT-" + id);
+        categoria.setNombre("Categoría " + id);
+        return categoria;
     }
 
     private UsuarioEntity otroUsuario() {

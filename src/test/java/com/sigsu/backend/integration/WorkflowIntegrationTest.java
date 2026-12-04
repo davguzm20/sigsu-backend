@@ -237,6 +237,42 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("INT-44 confirma una duplicada con distinta redacción y la misma categoría")
+    void confirmsDuplicateWithDifferentWording() throws Exception {
+        UsuarioEntity supervisor = createUser("sup-dup", RolEnum.SUPERVISOR);
+        UsuarioEntity solicitante = createUser("sol-dup", RolEnum.SOLICITANTE);
+        CategoriaEntity categoria = createCategoria();
+        PrioridadEntity prioridad = prioridad("MEDIA");
+        AreaEntity area = createArea();
+
+        SolicitudEntity principal = createSolicitud(solicitante, EstadoSolicitudEnum.REGISTRADA);
+        principal.setTitulo("Proyector no enciende en salon 205");
+        principal.setUbicacion("Salon 205");
+        principal.setCategoria(categoria);
+        principal.setPrioridad(prioridad);
+        principal.setArea(area);
+        solicitudRepository.save(principal);
+
+        SolicitudEntity duplicada = createSolicitud(solicitante, EstadoSolicitudEnum.REGISTRADA);
+        duplicada.setTitulo("El proyector del 205 no da imagen");
+        duplicada.setUbicacion("Salon 205");
+        duplicada.setCategoria(categoria);
+        duplicada.setPrioridad(prioridad);
+        duplicada.setArea(area);
+        solicitudRepository.save(duplicada);
+
+        mockMvc.perform(put("/api/solicitudes/" + duplicada.getId() + "/duplicado")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"solicitudPrincipalId\":" + principal.getId()
+                                + ",\"motivo\":\"Mismo proyector y misma aula\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("CERRADA"))
+                .andExpect(jsonPath("$.tipoCierre").value("DUPLICADA"))
+                .andExpect(jsonPath("$.solicitudPrincipalId").value(principal.getId()));
+    }
+
+    @Test
     @DisplayName("INT-36 el supervisor confirma la duplicada y el dashboard la excluye")
     void confirmsDuplicateAndExcludesIt() throws Exception {
         UsuarioEntity supervisor = createUser("sup", RolEnum.SUPERVISOR);
