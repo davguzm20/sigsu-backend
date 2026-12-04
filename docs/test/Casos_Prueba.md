@@ -2,6 +2,8 @@
 
 Fecha de ejecución: 27/11/2026. Ambientes: local con JDK 21 y MySQL 8.4 en Testcontainers, y arranque contra la base recreada de Clever Cloud con Flyway de V1 a V6 y `ddl-auto: validate`. Resultado: 200 pruebas ejecutadas, 200 pasaron y 0 fallaron (136 unitarias, 26 de API y 38 de integración). Evidencia: `target/surefire-reports/` y la salida de `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./mvnw -B clean test`.
 
+> Actualización 04/12/2026: se añadieron 25 pruebas de observabilidad (19 unitarias/API y 6 de integración). La suite completa queda en 225 pruebas. El detalle está en [`Pruebas_Observabilidad.md`](Pruebas_Observabilidad.md).
+
 La corrida anterior del 14/11/2026 dejó 96 pruebas en verde con la corrida de CI https://github.com/davguzm20/sigsu-backend/actions/runs/43572208754.
 
 ## Unitarias

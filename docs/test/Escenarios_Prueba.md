@@ -18,4 +18,5 @@
 | ESC-14 | Reapertura | El dueño pide la reapertura de una resuelta y el supervisor la aprueba o rechaza con motivo. |
 | ESC-15 | Notificaciones | Cada destinatario consulta solo sus avisos y los marca como leídos. |
 | ESC-16 | Reasignación | El supervisor reasigna un caso en `ASIGNADA` o `EN_ATENCION` sin cambiar estado ni plazos. |
+| ESC-17 | Observabilidad | Ante un incidente, el equipo consulta salud, métricas, dashboard, logs con `requestId`, trazas con `traceId` y el runbook de la alerta para identificar causa y mitigación. |
 
