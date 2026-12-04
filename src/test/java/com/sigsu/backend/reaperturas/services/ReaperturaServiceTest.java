@@ -7,6 +7,7 @@ import com.sigsu.backend.auth.entities.UsuarioEntity;
 import com.sigsu.backend.common.exceptions.BusinessRuleException;
 import com.sigsu.backend.common.exceptions.ConflictException;
 import com.sigsu.backend.common.exceptions.ForbiddenException;
+import com.sigsu.backend.common.exceptions.ResourceNotFoundException;
 import com.sigsu.backend.notificaciones.services.NotificacionService;
 import com.sigsu.backend.reaperturas.dtos.DecisionReaperturaEnum;
 import com.sigsu.backend.reaperturas.dtos.DecisionReaperturaRequest;
@@ -200,6 +201,54 @@ class ReaperturaServiceTest {
                 1, EstadoReaperturaEnum.PENDIENTE)).thenReturn(Optional.empty());
 
         assertThat(reaperturaService.pendienteId(1)).isNull();
+    }
+
+    @Test
+    @DisplayName("UT-REA-10 decide dentro de la ventana de revisión")
+    void decidesWithinTheWindow() {
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.RESUELTA);
+        ReaperturaEntity reapertura = pendiente(solicitud);
+        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud));
+        when(reaperturaRepository.findByIdAndSolicitudId(7, 1)).thenReturn(Optional.of(reapertura));
+        when(slaService.vencida(solicitud)).thenReturn(false);
+
+        ReaperturaResponse response = reaperturaService.decidir(1, 7,
+                decision(DecisionReaperturaEnum.RECHAZAR), supervisor);
+
+        assertThat(response.getEstado()).isEqualTo("RECHAZADA");
+        verify(slaService).vencida(solicitud);
+    }
+
+    @Test
+    @DisplayName("UT-REA-11 rechaza decidir fuera de la ventana")
+    void rejectsDecisionAfterTheWindow() {
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.RESUELTA);
+        ReaperturaEntity reapertura = pendiente(solicitud);
+        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud));
+        when(reaperturaRepository.findByIdAndSolicitudId(7, 1)).thenReturn(Optional.of(reapertura));
+        when(slaService.vencida(solicitud)).thenReturn(true);
+
+        assertThatThrownBy(() -> reaperturaService.decidir(1, 7,
+                decision(DecisionReaperturaEnum.APROBAR), supervisor))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("El plazo para decidir la reapertura ya venció");
+
+        assertThat(reapertura.getEstado()).isEqualTo(EstadoReaperturaEnum.PENDIENTE);
+        assertThat(solicitud.getEstado()).isEqualTo(EstadoSolicitudEnum.RESUELTA);
+        verify(notificacionService, never()).notificarDecisionReapertura(any(), any());
+    }
+
+    @Test
+    @DisplayName("UT-REA-13 rechaza una reapertura inexistente")
+    void rejectsUnknownReopening() {
+        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(
+                solicitud(EstadoSolicitudEnum.RESUELTA)));
+        when(reaperturaRepository.findByIdAndSolicitudId(7, 1)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> reaperturaService.decidir(1, 7,
+                decision(DecisionReaperturaEnum.APROBAR), supervisor))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Reapertura no encontrada");
     }
 
     private ReaperturaEntity pendiente(SolicitudEntity solicitud) {

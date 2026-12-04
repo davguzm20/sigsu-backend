@@ -132,6 +132,30 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("INT-38 y API-28 rechazan una decisión de reapertura fuera de la ventana")
+    void rejectsReopeningDecisionAfterTheWindow() throws Exception {
+        UsuarioEntity supervisor = createUser("sup", RolEnum.SUPERVISOR);
+        UsuarioEntity solicitante = createUser("sol", RolEnum.SOLICITANTE);
+        SolicitudEntity solicitud = createSolicitud(solicitante, EstadoSolicitudEnum.RESUELTA);
+        setCreatedAt(solicitud, LocalDateTime.now().minusDays(20));
+        setResueltaEn(solicitud, LocalDateTime.now().minusDays(10));
+
+        MvcResult request = mockMvc.perform(post("/api/solicitudes/" + solicitud.getId() + "/reaperturas")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(solicitante)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Integer reaperturaId = JsonPath.read(request.getResponse().getContentAsString(), "$.id");
+
+        mockMvc.perform(put("/api/solicitudes/" + solicitud.getId() + "/reaperturas/" + reaperturaId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"decision\":\"APROBAR\",\"motivo\":\"Procede\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message")
+                        .value("El plazo para decidir la reapertura ya venció"));
+    }
+
+    @Test
     @DisplayName("INT-35 la reasignación conserva el estado y el plazo de resolución")
     void reassignmentKeepsStateAndDeadline() throws Exception {
         UsuarioEntity supervisor = createUser("sup", RolEnum.SUPERVISOR);
