@@ -60,6 +60,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -264,9 +265,18 @@ public class SolicitudService {
                 .orElseThrow(() -> new ResourceNotFoundException(SOLICITUD_NOT_FOUND));
         checkAccess(solicitud, user);
 
-        return historialEstadoRepository.findBySolicitudIdOrderByCambiadoEnAsc(solicitudId).stream()
+        List<HistorialEstadoResponse> eventos = new ArrayList<>();
+        historialEstadoRepository.findBySolicitudIdOrderByCambiadoEnAsc(solicitudId).stream()
                 .map(HistorialEstadoResponse::from)
-                .toList();
+                .forEach(eventos::add);
+        asignacionRepository.findBySolicitudIdOrderByAsignadaEnAsc(solicitudId).stream()
+                .map(HistorialEstadoResponse::fromAsignacion)
+                .forEach(eventos::add);
+
+        eventos.sort(Comparator.comparing(HistorialEstadoResponse::getCambiadoEn,
+                Comparator.nullsLast(Comparator.naturalOrder())));
+
+        return eventos;
     }
 
     @Transactional(readOnly = true)
