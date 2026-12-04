@@ -1,0 +1,267 @@
+groups:
+  - name: sigsu-disponibilidad
+    rules:
+      - alert: SigsuBackendDown
+        expr: up{job="sigsu-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: sigsu-backend
+        annotations:
+          summary: "El backend SIGSU no responde a Prometheus"
+          description: "Prometheus no puede raspar /actuator/prometheus desde hace más de un minuto."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsubackenddown"
+
+      - alert: SigsuBackendRestarted
+        expr: changes(process_start_time_seconds{job="sigsu-backend"}[15m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "El backend SIGSU se reinició"
+          description: "El proceso cambió su hora de arranque en los últimos 15 minutos. Revisar el motivo del reinicio."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsubackendrestarted"
+
+      - alert: SigsuBusinessMetricsMissing
+        expr: absent(sigsu_solicitudes_open{job="sigsu-backend"})
+        for: 10m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "Faltan las métricas de negocio de SIGSU"
+          description: "El backend responde pero las métricas sigsu_* no están disponibles. Revisar el refresco de métricas."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsubusinessmetricsmissing"
+
+  - name: sigsu-http
+    rules:
+      - alert: SigsuErrorRateWarning
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="sigsu-backend",status=~"5.."}[5m]))
+          /
+          clamp_min(sum(rate(http_server_requests_seconds_count{job="sigsu-backend"}[5m])), 0.001)
+          > 0.02
+        for: 5m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "Tasa de errores 5xx superior al 2%"
+          description: "La proporción de respuestas 5xx supera el 2% durante cinco minutos."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsuerrorrate"
+
+      - alert: SigsuErrorRateCritical
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="sigsu-backend",status=~"5.."}[5m]))
+          /
+          clamp_min(sum(rate(http_server_requests_seconds_count{job="sigsu-backend"}[5m])), 0.001)
+          > 0.10
+        for: 2m
+        labels:
+          severity: critical
+          service: sigsu-backend
+        annotations:
+          summary: "Tasa de errores 5xx superior al 10%"
+          description: "Más de una de cada diez respuestas está fallando. Revisar logs y trazas inmediatamente."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsuerrorrate"
+
+      - alert: SigsuHighLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(http_server_requests_seconds_bucket{job="sigsu-backend"}[5m])
+          )) > 2
+        for: 5m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "Latencia p95 superior a 2 segundos"
+          description: "El 95% de las peticiones tarda más de dos segundos. Revisar base de datos y trazas lentas."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsuhighlatencyp95"
+
+      - alert: SigsuHighLatencyP99
+        expr: |
+          histogram_quantile(0.99, sum by (le) (
+            rate(http_server_requests_seconds_bucket{job="sigsu-backend"}[5m])
+          )) > 5
+        for: 5m
+        labels:
+          severity: critical
+          service: sigsu-backend
+        annotations:
+          summary: "Latencia p99 superior a 5 segundos"
+          description: "El 1% más lento de las peticiones supera los cinco segundos."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsuhighlatencyp95"
+
+  - name: sigsu-jvm
+    rules:
+      - alert: SigsuJvmHeapHigh
+        expr: |
+          sum(jvm_memory_used_bytes{job="sigsu-backend",area="heap"})
+          /
+          clamp_min(sum(jvm_memory_max_bytes{job="sigsu-backend",area="heap"}), 1)
+          > 0.85
+        for: 10m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "Uso de heap superior al 85%"
+          description: "La JVM usa más del 85% del heap máximo durante diez minutos."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsujvmheap"
+
+      - alert: SigsuJvmHeapCritical
+        expr: |
+          sum(jvm_memory_used_bytes{job="sigsu-backend",area="heap"})
+          /
+          clamp_min(sum(jvm_memory_max_bytes{job="sigsu-backend",area="heap"}), 1)
+          > 0.95
+        for: 3m
+        labels:
+          severity: critical
+          service: sigsu-backend
+        annotations:
+          summary: "Uso de heap superior al 95%"
+          description: "Riesgo alto de OutOfMemoryError. Revisar heap dump y tráfico."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsujvmheap"
+
+      - alert: SigsuHikariPoolSaturated
+        expr: |
+          hikaricp_connections_active{job="sigsu-backend"}
+          /
+          clamp_min(hikaricp_connections_max{job="sigsu-backend"}, 1)
+          > 0.90
+        for: 5m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "Pool de conexiones casi agotado"
+          description: "Más del 90% de las conexiones Hikari están en uso."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsuhikaripool"
+
+      - alert: SigsuHikariPending
+        expr: hikaricp_connections_pending{job="sigsu-backend"} > 5
+        for: 5m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "Peticiones esperando una conexión de base de datos"
+          description: "Hay más de cinco hilos esperando conexión en el pool Hikari."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsuhikaripool"
+
+      - alert: SigsuGcPauseHigh
+        expr: rate(jvm_gc_pause_seconds_sum{job="sigsu-backend"}[5m]) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "Tiempo de pausa de GC elevado"
+          description: "La JVM pasa más de medio segundo por segundo en pausas de GC."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsugcpause"
+
+      - alert: SigsuCpuHigh
+        expr: process_cpu_usage{job="sigsu-backend"} > 0.80
+        for: 10m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "CPU del proceso por encima del 80%"
+          description: "El proceso SIGSU consume más del 80% de CPU durante diez minutos."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsucpu"
+
+  - name: sigsu-negocio
+    rules:
+      - alert: SigsuSlaOverdueHigh
+        expr: sigsu_sla_overdue{job="sigsu-backend"} > 10
+        for: 10m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "Más de 10 solicitudes con SLA vencido"
+          description: "El backlog de solicitudes vencidas supera las 10 unidades."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#siguslaoverdue"
+
+      - alert: SigsuSlaOverdueCritical
+        expr: sigsu_sla_overdue{job="sigsu-backend"} > 50
+        for: 15m
+        labels:
+          severity: critical
+          service: sigsu-backend
+        annotations:
+          summary: "Más de 50 solicitudes con SLA vencido"
+          description: "El backlog de solicitudes vencidas supera las 50 unidades."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#siguslaoverdue"
+
+      - alert: SigsuUnreadNotifications
+        expr: sigsu_notificaciones_unread{job="sigsu-backend"} > 100
+        for: 15m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "Backlog alto de notificaciones sin leer"
+          description: "Hay más de 100 notificaciones internas pendientes de lectura."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsuunreadnotifications"
+
+      - alert: SigsuLoginFailuresSpike
+        expr: increase(sigsu_auth_logins_total{job="sigsu-backend",result="failed"}[10m]) > 20
+        for: 5m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "Pico de inicios de sesión fallidos"
+          description: "Se registraron más de 20 logins fallidos en diez minutos. Posible ataque de fuerza bruta."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsuloginfailures"
+
+      - alert: SigsuDuplicateSpike
+        expr: increase(sigsu_solicitudes_duplicates_total{job="sigsu-backend"}[10m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "Pico de solicitudes duplicadas"
+          description: "Más de 10 envíos duplicados en diez minutos. Revisar formularios o reintentos del cliente."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsuduplicatespike"
+
+  - name: sigsu-tareas
+    rules:
+      - alert: SigsuSchedulerStale
+        expr: (time() - sigsu_notifications_scheduler_last_run_epoch{job="sigsu-backend"}) > 900
+        for: 5m
+        labels:
+          severity: critical
+          service: sigsu-backend
+        annotations:
+          summary: "El barrido de vencimientos está detenido"
+          description: "La tarea programada no se ejecuta desde hace más de 15 minutos."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#siguschedulerstale"
+
+      - alert: SigsuSchedulerFailures
+        expr: sigsu_notifications_scheduler_consecutive_failures{job="sigsu-backend"} >= 3
+        for: 1m
+        labels:
+          severity: critical
+          service: sigsu-backend
+        annotations:
+          summary: "El barrido de vencimientos acumula fallos"
+          description: "La tarea programada falló tres veces consecutivas."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#siguschedulerfailures"
+
+      - alert: SigsuMetricsRefreshStale
+        expr: (time() - sigsu_observability_metrics_last_refresh_epoch{job="sigsu-backend"}) > 120
+        for: 5m
+        labels:
+          severity: warning
+          service: sigsu-backend
+        annotations:
+          summary: "Las métricas de negocio están desactualizadas"
+          description: "El refresco periódico de métricas no actualiza sus valores desde hace más de dos minutos."
+          runbook_url: "https://github.com/davguzm20/sigsu-backend/blob/main/docs/observability/RUNBOOKS.md#sigsumetricsrefreshstale"
