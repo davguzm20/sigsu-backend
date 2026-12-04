@@ -15,7 +15,17 @@ Umbrales propuestos:
 - p99 menor a 1 s en lecturas y menor a 2 s en escrituras.
 - Más de 99% de comprobaciones correctas.
 
-Resultado: pendiente de ejecución. Los casos quedan en `Pendiente` hasta agregar los scripts y el entorno.
+Resultado: los scripts y el entorno están en `performance/`. La primera corrida de humo queda pendiente de registrar.
+
+Ejecución local:
+
+```bash
+docker compose -f performance/docker-compose.perf.yml down -v
+docker compose -f performance/docker-compose.perf.yml up -d --build mysql app
+docker compose -f performance/docker-compose.perf.yml run --rm wait
+docker compose -f performance/docker-compose.perf.yml run --rm perf-seed
+docker compose -f performance/docker-compose.perf.yml run --rm --no-deps k6 run /scripts/smoke.js
+```
 
 | ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
 |---|---|---|---|---|---|

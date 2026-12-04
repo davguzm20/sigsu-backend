@@ -8,7 +8,17 @@ Datos: 1.000 solicitudes como mínimo, con usuarios y asignaciones. La carga de 
 
 Señales a medir: p95, p99, errores, RPS, conexiones activas y pendientes de Hikari, CPU y memoria del contenedor, y conexiones de MySQL.
 
-Resultado: pendiente de ejecución. Los casos quedan en `Pendiente` hasta agregar los scripts y el entorno.
+Resultado: los scripts y el entorno están en `performance/`. La primera corrida de estrés queda pendiente de registrar.
+
+Ejecución local:
+
+```bash
+docker compose -f performance/docker-compose.perf.yml down -v
+docker compose -f performance/docker-compose.perf.yml up -d --build mysql app
+docker compose -f performance/docker-compose.perf.yml run --rm wait
+docker compose -f performance/docker-compose.perf.yml run --rm perf-seed
+docker compose -f performance/docker-compose.perf.yml run --rm --no-deps k6 run /scripts/stress.js
+```
 
 | ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
 |---|---|---|---|---|---|

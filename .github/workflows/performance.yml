@@ -1,0 +1,61 @@
+name: Performance
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Escenario de k6
+        required: true
+        default: smoke
+        type: choice
+        options:
+          - smoke
+          - load
+          - stress
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  k6:
+    name: k6 ${{ inputs.scenario }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Limpiar el entorno
+        run: docker compose -f performance/docker-compose.perf.yml down -v
+
+      - name: Levantar MySQL y la aplicación
+        run: docker compose -f performance/docker-compose.perf.yml up -d --build mysql app
+
+      - name: Esperar la aplicación
+        run: docker compose -f performance/docker-compose.perf.yml run --rm wait
+
+      - name: Sembrar datos de carga
+        run: docker compose -f performance/docker-compose.perf.yml run --rm perf-seed
+
+      - name: Ejecutar k6
+        run: >
+          docker compose -f performance/docker-compose.perf.yml run --rm --no-deps k6
+          run --summary-export /scripts/result.json /scripts/${{ inputs.scenario }}.js
+
+      - name: Guardar resultados
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: k6-${{ inputs.scenario }}
+          path: performance/k6/result.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Bajar el entorno
+        if: always()
+        run: docker compose -f performance/docker-compose.perf.yml down -v
