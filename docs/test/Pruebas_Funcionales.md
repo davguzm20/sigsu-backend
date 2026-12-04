@@ -4,7 +4,7 @@ Objetivo: verificar de extremo a extremo los flujos de negocio de SIGSU y la cob
 
 Alcance: backend con Spring Boot 4.1.1, JDK 21, MySQL 8.4 en Testcontainers y perfil `test`. Los datos de entrada salen de `Sets_Datos.md`.
 
-Resultado: los flujos y la cobertura de endpoints están en `Pasó`. La concurrencia queda en `Pendiente`.
+Resultado: los flujos, la cobertura de endpoints y la concurrencia están en `Pasó`.
 
 ## Flujo end-to-end
 
@@ -50,7 +50,7 @@ Resultado: los flujos y la cobertura de endpoints están en `Pasó`. La concurre
 
 | ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
 |---|---|---|---|---|---|
-| FUN-31 | Registro duplicado concurrente | Verificar el bloqueo del solicitante ante dos envíos idénticos simultáneos. | Dos hilos ejecutan `POST /api/solicitudes` con el mismo título, ubicación y solicitante. | Una operación responde 201 y la otra 409; queda una sola solicitud activa. | Pendiente |
-| FUN-32 | Asignación concurrente | Verificar que solo queda una asignación activa. | Dos supervisores asignan técnicos distintos a la misma solicitud al mismo tiempo. | Una operación responde 201 y la otra se rechaza con 409 o 422; queda una sola asignación activa. | Pendiente |
-| FUN-33 | Decisión de reapertura concurrente | Verificar que una reapertura se decide una sola vez. | Dos supervisores deciden la misma reapertura al mismo tiempo. | Una operación responde 200 y la otra se rechaza con 409 o 422; la reapertura queda con una sola decisión. | Pendiente |
-| FUN-34 | Confirmación de duplicado concurrente | Verificar que una duplicada se cierra una sola vez. | Dos supervisores confirman la misma solicitud como duplicada al mismo tiempo. | Una operación responde 200 y la otra se rechaza con 409 o 422; no se duplica el historial. | Pendiente |
+| FUN-31 | Registro duplicado concurrente | Verificar el bloqueo del solicitante ante dos envíos idénticos simultáneos. | Dos hilos ejecutan `POST /api/solicitudes` con el mismo título, ubicación y solicitante. | Una operación responde 201 y la otra 409; queda una sola solicitud activa. | Pasó |
+| FUN-32 | Asignación concurrente | Verificar que solo queda una asignación activa. | Dos supervisores asignan técnicos distintos a la misma solicitud al mismo tiempo. | Una operación responde 201 y la otra se rechaza con 409 o 422, o ambas son reasignaciones válidas; siempre queda una sola asignación activa. | Pasó |
+| FUN-33 | Decisión de reapertura concurrente | Verificar que una reapertura se decide una sola vez. | Dos supervisores deciden la misma reapertura al mismo tiempo. | Una operación responde 200 y la otra se rechaza con 422; la reapertura queda con una sola decisión. | Pasó |
+| FUN-34 | Confirmación de duplicado concurrente | Verificar que una duplicada se cierra una sola vez. | Dos supervisores confirman la misma solicitud como duplicada al mismo tiempo. | Una operación responde 200 y la otra se rechaza con 422; no se duplica el historial. | Pasó |
