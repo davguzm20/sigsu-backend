@@ -31,7 +31,7 @@ public class DuplicadoService {
     private static final String SELF_REFERENCE = "La solicitud no puede ser su propia principal";
     private static final String DIFFERENT_OWNER = "La solicitud principal debe pertenecer al mismo solicitante";
     private static final String PRINCIPAL_DUPLICATED = "La solicitud principal no puede ser una solicitud duplicada";
-    private static final String DIFFERENT_SUBJECT = "La solicitud principal debe tener el mismo asunto";
+    private static final String DIFFERENT_CATEGORY = "La solicitud principal debe tener la misma categoría";
     private static final String CYCLE = "El vínculo entre solicitudes genera un ciclo";
     private static final String ALREADY_DUPLICATED = "La solicitud ya está cerrada por duplicidad";
     private static final String CLOSED = "La solicitud ya está cerrada";
@@ -95,8 +95,9 @@ public class DuplicadoService {
         if (principal.getTipoCierre() == TipoCierreEnum.DUPLICADA) {
             throw new BusinessRuleException(PRINCIPAL_DUPLICATED);
         }
-        if (!normalizar(principal.getTitulo()).equals(normalizar(duplicada.getTitulo()))) {
-            throw new BusinessRuleException(DIFFERENT_SUBJECT);
+        if (principal.getCategoria() != null && duplicada.getCategoria() != null
+                && !principal.getCategoria().getId().equals(duplicada.getCategoria().getId())) {
+            throw new BusinessRuleException(DIFFERENT_CATEGORY);
         }
 
         SolicitudEntity cursor = principal;
