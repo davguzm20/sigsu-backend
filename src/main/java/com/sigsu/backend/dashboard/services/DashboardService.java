@@ -59,8 +59,25 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public DashboardResponse build(LocalDate desde, LocalDate hasta, Integer categoriaId, Integer prioridadId) {
+        return build(desde, hasta, categoriaId, prioridadId, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public DashboardResponse build(LocalDate desde, LocalDate hasta, Integer categoriaId, Integer prioridadId,
+                                   EstadoSolicitudEnum estado, Integer responsableId) {
         List<SolicitudEntity> todas = solicitudRepository.findAll(
-                buildSpecification(desde, hasta, categoriaId, prioridadId), CREATED_DESC);
+                buildSpecification(desde, hasta, categoriaId, prioridadId, estado), CREATED_DESC);
+
+        if (responsableId != null) {
+            Map<Integer, AsignacionEntity> activas = loadActiveAssignments(todas);
+            todas = todas.stream()
+                    .filter(solicitud -> {
+                        AsignacionEntity asignacion = activas.get(solicitud.getId());
+                        return asignacion != null && asignacion.getTecnico().getId().equals(responsableId);
+                    })
+                    .toList();
+        }
+
         long duplicadas = todas.stream()
                 .filter(solicitud -> solicitud.getTipoCierre() == TipoCierreEnum.DUPLICADA)
                 .count();
@@ -224,7 +241,7 @@ public class DashboardService {
     }
 
     private Specification<SolicitudEntity> buildSpecification(LocalDate desde, LocalDate hasta, Integer categoriaId,
-                                                              Integer prioridadId) {
+                                                              Integer prioridadId, EstadoSolicitudEnum estado) {
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -239,6 +256,9 @@ public class DashboardService {
             }
             if (prioridadId != null) {
                 predicates.add(criteriaBuilder.equal(root.get(SolicitudEntity_.prioridad).get(PrioridadEntity_.id), prioridadId));
+            }
+            if (estado != null) {
+                predicates.add(criteriaBuilder.equal(root.get(SolicitudEntity_.estado), estado));
             }
 
             return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
