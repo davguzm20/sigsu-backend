@@ -2,7 +2,7 @@
 
 Objetivo: verificar de extremo a extremo los flujos de negocio de SIGSU y la cobertura de los endpoints que hoy no tienen caso API.
 
-Alcance: backend con Spring Boot 4.1.1, JDK 21, MySQL 8.4 en Testcontainers y perfil `test`. Los datos de entrada salen de `Sets_Datos.md`.
+Alcance: backend con Spring Boot 4.1.1, JDK 21, MySQL 8.4 en Testcontainers y perfil `test`. Los datos de entrada salen de `Pruebas_Datos.md`.
 
 Resultado: los flujos, la cobertura de endpoints y la concurrencia están en `Pasó`.
 

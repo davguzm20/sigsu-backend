@@ -2,7 +2,7 @@
 
 Objetivo: relacionar los requisitos del SRS con los casos de prueba y su evidencia.
 
-Los casos existentes están en `Casos_Prueba.md`. Los nuevos se planificaron el 4/12/2026 y quedan en `Pendiente` hasta implementar la regla y ejecutar la prueba.
+Los casos existentes están en `Pruebas_Unitarias.md`, `Pruebas_API.md` y `Pruebas_Integracion.md`. Los nuevos se planificaron el 4/12/2026 y sus casos están en `Pasó`.
 
 ## Brechas del SRS
 
@@ -39,18 +39,18 @@ Los casos existentes están en `Casos_Prueba.md`. Los nuevos se planificaron el 
 
 | Tipo | Documento |
 |---|---|
-| Unitarias, API e integración | `Casos_Prueba.md` |
+| Unitarias, API e integración | `Pruebas_Unitarias.md`, `Pruebas_API.md` y `Pruebas_Integracion.md` |
 | Funcionales y concurrencia | `Pruebas_Funcionales.md` |
 | Seguridad | `Pruebas_Seguridad.md` |
-| SAST | `SAST.md` |
-| DAST | `DAST.md` |
+| SAST | `Pruebas_SAST.md` |
+| DAST | `Pruebas_DAST.md` |
 | Carga | `Pruebas_Carga.md` |
 | Estrés | `Pruebas_Estres.md` |
 
 ## Estado
 
-- Los seis gaps del SRS están implementados y sus casos están en `Pasó` en `Casos_Prueba.md`.
+- Los seis gaps del SRS están implementados y sus casos están en `Pasó` en los tres documentos de pruebas técnicas.
 - La corrida del 4/12/2026 dejó 245 pruebas en verde.
 - Queda mapear una a una las 31 historias de usuario contra los casos funcionales.
-- Queda agregar la columna de RF y RN a cada fila de `Casos_Prueba.md`.
+- Queda agregar la columna de RF y RN a cada fila de los casos técnicos.
 - Queda registrar la evidencia de las pruebas de seguridad, SAST, DAST, carga y estrés cuando se ejecuten.

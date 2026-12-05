@@ -2,7 +2,7 @@
 
 Objetivo: verificar autenticación, autorización, validación de entradas, configuración, manejo de errores y exposición de la API.
 
-Alcance: los 52 endpoints del backend, los cuatro roles y las rutas públicas. Las pruebas se ejecutan con JUnit 5, MockMvc o TestRestTemplate y MySQL 8.4 en Testcontainers. SAST y DAST se documentan en `SAST.md` y `DAST.md`.
+Alcance: los 52 endpoints del backend, los cuatro roles y las rutas públicas. Las pruebas se ejecutan con JUnit 5, MockMvc o TestRestTemplate y MySQL 8.4 en Testcontainers. SAST y DAST se documentan en `Pruebas_SAST.md` y `Pruebas_DAST.md`.
 
 Resultado: pendiente de ejecución. Los casos quedan en `Pendiente` hasta implementar las correcciones necesarias.
 
@@ -81,13 +81,13 @@ Resultado: pendiente de ejecución. Los casos quedan en `Pendiente` hasta implem
 | A01 Broken Access Control | SEG-01 a SEG-10 |
 | A02 Cryptographic Failures | SEG-16 a SEG-20, SEG-30 y DAST-02 |
 | A03 Injection | SEG-11 a SEG-13 |
-| A04 Insecure Design | SEG-31 a SEG-33 y las reglas de negocio de `Casos_Prueba.md` |
+| A04 Insecure Design | SEG-31 a SEG-33 y las reglas de negocio de `Pruebas_Unitarias.md`, `Pruebas_API.md` y `Pruebas_Integracion.md` |
 | A05 Security Misconfiguration | SEG-21 a SEG-23 y SEG-32 |
 | A06 Vulnerable Components | SAST-02 y SAST-03 |
 | A07 Identification and Authentication Failures | SEG-16 a SEG-20, SEG-30 y SEG-33 |
 | A08 Software and Data Integrity Failures | SAST-01 a SAST-06 |
 | A09 Logging and Monitoring Failures | SEG-29 y SEG-34 |
-| A10 SSRF | No hay ingesta de URLs del usuario; se documenta en `DAST.md` |
+| A10 SSRF | No hay ingesta de URLs del usuario; se documenta en `Pruebas_DAST.md` |
 
 ## Hallazgos
 

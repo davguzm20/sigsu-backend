@@ -1,8 +1,10 @@
-# Casos de prueba
+# Pruebas unitarias
 
-Fecha de ejecución: 4/12/2026. Ambientes: local con JDK 21 y MySQL 8.4 en Testcontainers, y arranque contra la base recreada de Clever Cloud con Flyway de V1 a V6 y `ddl-auto: validate`. Resultado: 245 pruebas ejecutadas, 245 pasaron y 0 fallaron (159 unitarias, 26 de API y 60 de integración). Evidencia: `target/surefire-reports/` y la salida de `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./mvnw -B clean test`.
+Objetivo: verificar las reglas de negocio y los componentes del backend de forma aislada.
 
-La corrida anterior del 14/11/2026 dejó 96 pruebas en verde con la corrida de CI https://github.com/davguzm20/sigsu-backend/actions/runs/43572208754.
+Alcance: 159 pruebas unitarias con JUnit 5 y Mockito, sobre JDK 21. La evidencia está en `target/surefire-reports/`.
+
+Fecha de ejecución: 4/12/2026. Resultado: 159 pruebas unitarias, 0 fallos.
 
 ## Unitarias
 
@@ -125,52 +127,9 @@ La corrida anterior del 14/11/2026 dejó 96 pruebas en verde con la corrida de C
 |---|---|---|---|---|---|
 | UT-SOL-17 | Consecutivo anual del código de solicitud | Verificar que el código de solicitud avanza con el consecutivo del año. | Sin solicitudes del año; luego una `SOL-2026-000001` | La primera alta genera el consecutivo 000001 y la segunda el 000002. | Pasó |
 
-## Integración
-
-| ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado (Pasó / Falló) |
-|---|---|---|---|---|---|
-| INT-01 | Listado del solicitante | Verificar que el solicitante solo ve sus propias solicitudes. | Solicitante autenticado con dos solicitudes propias y una de otro solicitante. | El listado devuelve solo las solicitudes del solicitante autenticado. | Pasó |
-| INT-02 | Listado del técnico | Verificar que el técnico solo ve las solicitudes asignadas activas. | Técnico con dos asignaciones activas y una solicitud sin asignar. | El listado devuelve solo las solicitudes con asignación activa al técnico. | Pasó |
-| INT-03 | Código único | Verificar el consecutivo y la restricción de unicidad del código. | Dos altas seguidas y un intento de insertar un código duplicado. | Dos altas seguidas generan códigos distintos y el índice rechaza un duplicado manual. | Pasó |
-| INT-04 | Borrado de categoría en uso | Verificar la integridad referencial al borrar un catálogo. | Categoría asociada a una solicitud; `DELETE /api/categorias/{id}`. | El sistema rechaza el borrado porque la categoría está en uso (409). | Pasó |
-| INT-05 | Rango de fechas | Verificar que el extremo superior del rango incluye todo el día. | Solicitudes creadas al inicio y al final del día; `desde` y `hasta` de ese día. | El rango incluye las solicitudes del extremo superior durante todo el día. | Pasó |
-| INT-06 | Listado con asignaciones | Verificar que el listado no duplica filas por las asignaciones. | Solicitud con una asignación activa y una finalizada. | El listado no duplica filas aunque la solicitud tenga asignaciones. | Pasó |
-| INT-07 | Filtro sin asignar | Verificar el filtro de solicitudes sin asignación activa. | Una solicitud sin asignación y otra con asignación activa; `sinAsignar=true`. | El filtro devuelve solo las solicitudes sin asignación activa. | Pasó |
-| INT-08 | Dashboard con datos reales | Verificar los nueve indicadores con datos persistidos. | Solicitudes en distintos estados, categorías, prioridades y responsables. | El dashboard devuelve los nueve indicadores con sus valores. | Pasó |
-| INT-09 | Subida válida a Cloudinary | Verificar la subida de una evidencia válida. | `POST /api/solicitudes/{id}/evidencias`; PNG válido; almacenamiento simulado. | La subida devuelve una URL dentro de `sigsu/evidencias`. | Pasó |
-| INT-10 | PNG falso en Cloudinary | Verificar el rechazo de un archivo que no es una imagen. | `POST /api/solicitudes/{id}/evidencias`; `falso.png` con texto; almacenamiento simulado. | El sistema rechaza el PNG falso y no guarda la evidencia (502). | Pasó |
-| INT-11 | Migraciones Flyway | Verificar que las migraciones se aplican sobre una base vacía. | Base MySQL 8.4 vacía; migraciones `V1` a `V6`. | Flyway aplica V1 a V6 sobre una base vacía y Hibernate valida el esquema. | Pasó |
-| INT-12 | Filtro JWT con seguridad real | Verificar el filtro JWT con la cadena de seguridad completa. | `GET /api/auth/perfil` con token válido y con token inválido. | El token válido autentica la petición y el inválido responde 401. | Pasó |
-
-## API
-
-| ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado (Pasó / Falló) |
-|---|---|---|---|---|---|
-| API-01 | Petición protegida sin token | Verificar que un endpoint protegido rechaza una petición sin token. | `GET /api/solicitudes`; cabecera `Authorization` ausente. | El sistema rechaza la petición porque no hay token (401). | Pasó |
-| API-02 | Petición con token malformado | Verificar que un token malformado no autentica. | `GET /api/solicitudes`; `Authorization: Bearer token-invalido`. | El sistema rechaza la petición porque el token está malformado (401). | Pasó |
-| API-03 | Petición con token de otra firma | Verificar que un token firmado con otra clave no autentica. | `GET /api/solicitudes`; token firmado con otra clave. | El sistema rechaza la petición porque la firma no corresponde (401). | Pasó |
-| API-04 | Petición con usuario desactivado | Verificar que un usuario desactivado no autentica. | `GET /api/solicitudes`; token de un usuario con `activo=false`. | El sistema rechaza la petición porque el usuario está desactivado (401). | Pasó |
-| API-05 | Alta de usuario por un técnico | Verificar que solo el administrador puede crear usuarios. | `POST /api/usuarios`; rol `TECNICO`; cuerpo de alta válido. | El sistema rechaza el alta porque el rol no tiene permiso (403). | Pasó |
-| API-06 | Clasificación por un solicitante | Verificar que solo el supervisor puede clasificar. | `PUT /api/solicitudes/{id}/clasificacion`; rol `SOLICITANTE`; categoría, prioridad y área. | El sistema rechaza la clasificación porque el rol no tiene permiso (403). | Pasó |
-| API-07 | Registro de solicitud por un técnico | Verificar que solo el solicitante puede registrar solicitudes. | `POST /api/solicitudes`; rol `TECNICO`; cuerpo válido. | El sistema rechaza el registro porque el rol no tiene permiso (403). | Pasó |
-| API-08 | Creación de categoría por un supervisor | Verificar que solo el administrador puede crear catálogos. | `POST /api/categorias`; rol `SUPERVISOR`; código y nombre. | El sistema rechaza la creación del catálogo porque el rol no tiene permiso (403). | Pasó |
-| API-09 | Dashboard consultado por un solicitante | Verificar que el dashboard es solo para supervisor y administrador. | `GET /api/dashboard`; rol `SOLICITANTE`. | El sistema rechaza la consulta del dashboard porque el rol no tiene permiso (403). | Pasó |
-| API-10 | Asignación por un solicitante | Verificar que solo el supervisor puede asignar técnicos. | `POST /api/solicitudes/{id}/asignaciones`; rol `SOLICITANTE`; técnico válido. | El sistema rechaza la asignación porque el rol no tiene permiso (403). | Pasó |
-| API-11 | Eliminación de usuario por un supervisor | Verificar que solo el administrador puede eliminar usuarios. | `DELETE /api/usuarios/{id}`; rol `SUPERVISOR`. | El sistema rechaza la eliminación porque el rol no tiene permiso (403). | Pasó |
-| API-12 | Listado de usuarios por un supervisor | Verificar que solo el administrador puede listar usuarios. | `GET /api/usuarios`; rol `SUPERVISOR`. | El sistema rechaza el listado porque el rol no tiene permiso (403). | Pasó |
-| API-13 | Inicio de sesión público | Verificar que el login devuelve el token y la expiración. | `POST /api/auth/login`; correo y contraseña válidos. | El sistema devuelve el token, su tipo y la expiración (200). | Pasó |
-| API-14 | Detalle de una solicitud inexistente | Verificar el 404 y el formato de error. | `GET /api/solicitudes/9999` y `GET /api/solicitudes/abc`; token válido. | El sistema responde que la solicitud no existe (404) o que el identificador no es válido (400), con el mismo formato de error. | Pasó |
-| API-15 | Registro con cuerpo inválido | Verificar el rechazo de un cuerpo inválido. | `POST /api/solicitudes`; cuerpo vacío o mal formado; token de solicitante. | El sistema rechaza el cuerpo porque no es válido (400). | Pasó |
-| API-16 | Registro con título de 151 caracteres | Verificar el límite del título. | `POST /api/solicitudes`; título de 151 caracteres; token de solicitante. | El sistema rechaza el título porque supera el límite y detalla el campo (400). | Pasó |
-| API-17 | Alta de usuario con contraseña de 7 caracteres | Verificar el mínimo de la contraseña. | `POST /api/usuarios`; contraseña de 7 caracteres; token de administrador. | El sistema rechaza la contraseña porque no cumple el mínimo (400). | Pasó |
-| API-18 | Listado con estado inexistente | Verificar el rechazo de un estado no válido. | `GET /api/solicitudes?estado=INVENTADO`; token válido. | El sistema rechaza el estado porque no existe (400). | Pasó |
-| API-19 | Evidencia con extensión .txt | Verificar el rechazo de una extensión no permitida. | `POST /api/solicitudes/{id}/evidencias`; archivo `evidencia.txt`; token de solicitante. | El sistema rechaza la evidencia porque la extensión no está permitida (422). | Pasó |
-| API-20 | Documento OpenAPI | Verificar que la documentación lista todas las operaciones. | `GET /v3/api-docs`; sin token. | El documento OpenAPI lista las 52 operaciones con su descripción. | Pasó |
-
-
 ## Sesión S13 (27/11/2026)
 
-La implementación de la ERS 1.2 agregó los siguientes grupos. Todos se ejecutaron en la corrida de 200 pruebas.
+La implementación de la ERS 1.2 agregó los siguientes grupos. Todos se ejecutaron en la corrida de 245 pruebas.
 
 ### Plazos, políticas y calendario
 
@@ -180,11 +139,6 @@ La implementación de la ERS 1.2 agregó los siguientes grupos. Todos se ejecuta
 | UT-SLA-02 a UT-SLA-10 | Aritmética hábil | Fuera de horario, pausa del mediodía, suma de tramos, revisión de 24 horas, regla por categoría, vencimiento y regla ausente. | Pasó |
 | UT-POL-01 a UT-POL-06 | Políticas | Versión `max + 1`, administrador autenticado, política incompleta, horas no positivas, horario inválido y versión vigente. | Pasó |
 | UT-FER-01 a UT-FER-06 | Calendario | Alta de versión, `DELETE` semántico, fecha inexistente, calendario vacío y fechas repetidas. | Pasó |
-| INT-21 | Plazo de HU-30 | El detalle devuelve `limiteRevision` y `limiteResolucion` calculados con el feriado. | Pasó |
-| INT-22 | Clasificación | Pasa a `EN_EVALUACION`, registra historial y recalcula el límite con la prioridad elegida. | Pasó |
-| INT-23 | Versiones | Una política nueva no cambia el plazo de las solicitudes viejas; la base conserva `politica_id` y `calendario_version`. | Pasó |
-| INT-24 | Política incompleta | Responde 400. | Pasó |
-| INT-25 | Calendario | El administrador consulta y crea versiones; el supervisor recibe 403. | Pasó |
 
 ### Registro público y duplicados
 
@@ -192,8 +146,6 @@ La implementación de la ERS 1.2 agregó los siguientes grupos. Todos se ejecuta
 |---|---|---|---|
 | UT-DUP-01 a UT-DUP-12 | Normalización y vínculo | Tildes, puntuación, espacios, coincidencia, autorreferencia, otro dueño, principal duplicada, distinta redacción con la misma categoría, categoría distinta, categoría pendiente, ciclo y cierre. | Pasó |
 | UT-USR-09 y UT-USR-10 | Registro público | Fuerza `SOLICITANTE`, conserva el vínculo y rechaza el correo repetido. | Pasó |
-| INT-15 e INT-16 | Registro público | 201 con rol `SOLICITANTE` aunque se envíe otro rol; 409 con correo repetido. | Pasó |
-| INT-17 a INT-20 | Prevención | 409 con `codigo`, `solicitudExistenteId` y `solicitudExistenteCodigo`; normaliza y no bloquea ubicaciones, solicitantes ni solicitudes cerradas distintas. | Pasó |
 
 ### Calidad, avisos y dashboard
 
@@ -202,34 +154,17 @@ La implementación de la ERS 1.2 agregó los siguientes grupos. Todos se ejecuta
 | UT-CAL-01 a UT-CAL-09 | Calificación | Dueño, ventana de 168 horas, bloqueo en reapertura, exclusión de duplicadas y nota baja con revisión. | Pasó |
 | UT-REV-01 a UT-REV-06 | Revisión | 16 horas hábiles, una sola tarea abierta, cierre con causa y acción. | Pasó |
 | UT-NOT-01 a UT-NOT-08 | Avisos | Solo el destinatario, lectura propia y deduplicación por `claveEvento`. | Pasó |
-| INT-27 a INT-31 | Flujo de calidad | Nota baja con revisión y aviso, privacidad, edición con historial y rechazo fuera de plazo o en duplicadas. | Pasó |
 | UT-DSH-01 a UT-DSH-06 | Dashboard | Pendientes, atendidas, vencidas, promedio hábil, satisfacción y participación. | Pasó |
-| INT-08 e INT-26 | Dashboard con datos | Excluye duplicadas y devuelve `null` cuando no hay calificaciones o atendidas. | Pasó |
 
 ### Reapertura, reasignación y duplicado
 
 | ID | Título | Resultado esperado | Estado |
 |---|---|---|---|
 | UT-REA-01 a UT-REA-07 | Reapertura | Solo el dueño en `RESUELTA`, una pendiente, aprobación con copia y rechazo con motivo. | Pasó |
-| INT-32 | Aprobar | Conserva solución y técnico anterior, vuelve a `EN_ATENCION` y exige una nueva solución. | Pasó |
-| INT-33 | Rechazar | Mantiene `RESUELTA` y permite cerrar con `tipoCierre = RESUELTA`. | Pasó |
-| INT-34 | Cierre bloqueado | Una reapertura pendiente impide cerrar. | Pasó |
-| INT-35 | Reasignación | Conserva estado y `limiteResolucion`. | Pasó |
-| INT-36 e INT-37 | Duplicado | Cierra con `tipoCierre = DUPLICADA`, excluye del dashboard y rechaza autorreferencia o principal ajena. | Pasó |
-| INT-44 | Duplicado con distinta redacción | Mismo solicitante y categoría, títulos distintos; responde 200 y cierra como `DUPLICADA`. | Pasó |
-
-### API
-
-| ID | Título | Resultado esperado | Estado |
-|---|---|---|---|
-| API-21 | Registro público | Responde 201 sin token. | Pasó |
-| API-22 y API-23 | Administración | El supervisor recibe 403 en políticas y feriados. | Pasó |
-| API-24 y API-25 | Calidad | El técnico recibe 403 en revisiones y el supervisor en calificación. | Pasó |
-| API-26 y API-27 | Duplicado y avisos | El técnico recibe 403 al confirmar duplicados; los avisos exigen autenticación. | Pasó |
 
 ## Fase IV: brechas del SRS (planificación 4/12/2026)
 
-Los casos de esta sección quedan en `Pendiente` hasta implementar la regla y ejecutar la prueba.
+Todos los casos de esta sección están en `Pasó`.
 
 ### Reapertura: ventana de decisión (RN-016)
 
@@ -239,8 +174,6 @@ Los casos de esta sección quedan en `Pendiente` hasta implementar la regla y ej
 | UT-REA-11 | Decisión después de la ventana | Verificar que el supervisor no puede aprobar una reapertura vencida. | Misma solicitud; decisión `APROBAR` a las 16:01. | El sistema rechaza la decisión con 422 y la solicitud sigue en `RESUELTA` con la reapertura `PENDIENTE`. | Pasó |
 | UT-REA-12 | Decisión en el límite | Verificar el borde de la ventana de 24 horas hábiles. | Misma solicitud; decisión `RECHAZAR` a las 16:00 exactas. | El sistema acepta la decisión porque el límite es inclusivo y la reapertura queda `RECHAZADA`. | Pasó |
 | UT-REA-13 | Reapertura inexistente | Verificar que una decisión sobre una reapertura que no existe responde 404. | `reaperturaId = 9999` en una solicitud `RESUELTA`; decisión `APROBAR`. | El sistema responde 404 y no cambia el estado de la solicitud. | Pasó |
-| INT-38 | Reapertura vencida por API | Verificar el rechazo de una decisión vencida con la cadena completa. | `PUT /api/solicitudes/{id}/reaperturas/{reaperturaId}` después del límite; token de supervisor. | Responde 422 y la reapertura sigue `PENDIENTE`. | Pasó |
-| API-28 | Contrato de la decisión vencida | Verificar el código y el mensaje de error de la decisión vencida. | Misma petición que INT-38. | Responde 422 con el mismo formato de error y un mensaje sobre el plazo de revisión. | Pasó |
 
 ### Revisiones: aviso de vencimiento (RN-019)
 
@@ -251,8 +184,6 @@ Los casos de esta sección quedan en `Pendiente` hasta implementar la regla y ej
 | UT-REV-09 | Aviso idempotente | Verificar que dos ejecuciones no duplican el aviso. | Misma revisión vencida; dos ejecuciones consecutivas del scheduler. | Existe un solo aviso por supervisor y revisión. | Pasó |
 | UT-NOT-11 | Contenido del aviso | Verificar el tipo y el mensaje del aviso de revisión vencida. | Aviso generado por UT-REV-07. | El tipo es `REVISION_VENCIDA` y el mensaje identifica la solicitud y la revisión vencida. | Pasó |
 | UT-NOT-12 | Destinatarios del aviso | Verificar que solo los supervisores reciben el aviso. | Revisión vencida; solicitante, técnico, supervisor y administrador. | Solo los supervisores activos reciben el aviso. | Pasó |
-| INT-39 | Scheduler y notificaciones | Verificar el aviso de revisión vencida con la base real. | Revisión abierta vencida; ejecución del scheduler; consulta de notificaciones. | El supervisor ve el aviso en `GET /api/notificaciones` y el solicitante no. | Pasó |
-| API-29 | Consulta del aviso | Verificar el aviso de revisión vencida por API. | `GET /api/notificaciones` con token de supervisor y de solicitante. | El supervisor recibe `REVISION_VENCIDA`; el solicitante solo recibe sus avisos. | Pasó |
 
 ### Historial de asignaciones (RF-022)
 
@@ -261,8 +192,6 @@ Los casos de esta sección quedan en `Pendiente` hasta implementar la regla y ej
 | UT-HIS-01 | Historial con estados y asignaciones | Verificar que el historial mezcla ambos tipos de evento en orden cronológico. | Solicitud con un cambio de estado, una asignación y una reasignación. | Los eventos aparecen ordenados por fecha e incluyen `tipo = ESTADO` y `tipo = ASIGNACION`. | Pasó |
 | UT-HIS-02 | Datos de la asignación | Verificar que cada evento de asignación identifica técnico, supervisor y fechas. | Asignación activa y asignación finalizada. | El evento incluye `tecnicoId`, `tecnicoNombre`, `asignadaEn` y `finalizadaEn`. | Pasó |
 | UT-HIS-03 | Historial sin asignaciones | Verificar que una solicitud sin asignaciones solo muestra cambios de estado. | Solicitud `REGISTRADA` sin asignación. | El historial no falla y no contiene eventos de asignación. | Pasó |
-| INT-40 | Historial tras reasignar | Verificar el historial con dos asignaciones persistidas. | Asignar, reasignar y consultar `GET /api/solicitudes/{id}/historial`. | Aparecen dos eventos de asignación con sus técnicos y fechas. | Pasó |
-| API-30 | Contrato del historial | Verificar los campos nuevos del historial. | Misma consulta que INT-40. | Cada evento incluye `tipo`, `actorId`, `actorNombre`, `cambiadoEn` y, si aplica, `tecnicoId`, `tecnicoNombre`, `asignadaEn` y `finalizadaEn`. | Pasó |
 
 ### Dashboard por estado y responsable (RF-035)
 
@@ -271,8 +200,6 @@ Los casos de esta sección quedan en `Pendiente` hasta implementar la regla y ej
 | UT-DSH-07 | Filtro por estado | Verificar que los indicadores se recalculan para un estado. | Solicitudes en `EN_ATENCION`, `RESUELTA` y `CERRADA`; filtro `estado=EN_ATENCION`. | Solo cuenta las solicitudes en `EN_ATENCION` y sus indicadores asociados. | Pasó (INT-41) |
 | UT-DSH-08 | Filtro por responsable | Verificar que los indicadores se recalculan para un técnico. | Dos técnicos con asignaciones activas; filtro `responsableId` de uno. | Solo cuenta las solicitudes con asignación activa de ese técnico. | Pasó (INT-41) |
 | UT-DSH-09 | Filtros combinados | Verificar la intersección de estado, responsable, fecha, categoría y prioridad. | Solicitudes que cumplen solo parte de los filtros; todos los filtros juntos. | Devuelve únicamente las solicitudes que cumplen todos los criterios. | Pasó (INT-41) |
-| INT-41 | Dashboard filtrado por API | Verificar los filtros nuevos con datos persistidos. | `GET /api/dashboard?estado=EN_ATENCION&responsableId={id}`; token de supervisor. | Los indicadores corresponden al subconjunto filtrado. | Pasó |
-| API-31 | Estado inválido | Verificar el rechazo de un estado que no existe. | `GET /api/dashboard?estado=INVENTADO`; token de supervisor. | Responde 400 con el formato de error habitual. | Pasó |
 
 ### Plazo incumplido (RF-043)
 
@@ -281,8 +208,6 @@ Los casos de esta sección quedan en `Pendiente` hasta implementar la regla y ej
 | UT-SOL-18 | Plazo de revisión vencido | Verificar el booleano en una solicitud abierta. | Solicitud `REGISTRADA` con `limiteRevision` 06/07/2026 10:00; ahora 11:00. | `plazoIncumplido = true`. | Pasó |
 | UT-SOL-19 | Plazo de revisión vigente | Verificar el booleano antes del vencimiento. | Misma solicitud; ahora 09:00. | `plazoIncumplido = false`. | Pasó |
 | UT-SOL-20 | Plazo histórico al cerrar | Verificar que el cierre conserva el incumplimiento y que la duplicada no lo hereda. | Cerrada por resolución después del límite; cerrada a tiempo; cerrada como duplicada. | La cerrada tarde devuelve `true`; la cerrada a tiempo y la duplicada devuelven `false`. | Pasó |
-| INT-42 | Plazo incumplido por API | Verificar el booleano en el detalle y el listado. | `GET /api/solicitudes/{id}` y `GET /api/solicitudes` con una solicitud vencida. | Ambos devuelven `plazoIncumplido = true`. | Pasó |
-| API-32 | Contrato del booleano | Verificar el nombre y el tipo del campo. | Detalle de una solicitud con y sin incumplimiento. | El campo `plazoIncumplido` es booleano y siempre está presente. | Pasó |
 
 ### Autor de la calificación (RN-017)
 
@@ -291,8 +216,6 @@ Los casos de esta sección quedan en `Pendiente` hasta implementar la regla y ej
 | UT-CAL-10 | Autor en el historial | Verificar que cada entrada del historial identifica al autor. | Calificación inicial y edición por el solicitante dueño. | Cada entrada incluye `autorId` y `autorNombre` del solicitante. | Pasó |
 | UT-CAL-11 | Calificación ajena | Verificar que otro solicitante no puede calificar. | Solicitud de otro solicitante; token de un solicitante distinto. | El sistema rechaza la operación con 403. | Pasó (UT-CAL-02) |
 | UT-CAL-12 | Edición conserva el autor | Verificar que editar la nota mantiene el mismo autor y agrega una entrada. | Calificación inicial y edición dentro de las 168 horas. | El historial conserva el autor y registra la nueva nota y fecha. | Pasó |
-| INT-43 | Autor por API | Verificar el historial de calificación con datos persistidos. | `GET /api/solicitudes/{id}/calificacion`; token del dueño y del supervisor. | El historial devuelve el autor en cada entrada. | Pasó |
-| API-33 | Contrato del autor | Verificar los campos nuevos de la calificación. | Misma consulta que INT-43. | Cada entrada incluye `autorId`, `autorNombre`, `nota`, `comentario` y `creadoEn`. | Pasó |
 
 ### Actualización del 4/12/2026
 
