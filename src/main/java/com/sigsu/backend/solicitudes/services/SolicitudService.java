@@ -7,6 +7,7 @@ import com.sigsu.backend.auth.entities.RolEnum;
 import com.sigsu.backend.auth.entities.UsuarioEntity;
 import com.sigsu.backend.auth.entities.UsuarioEntity_;
 import com.sigsu.backend.auth.repositories.UsuarioRepository;
+import com.sigsu.backend.calificaciones.entities.CalificacionEntity;
 import com.sigsu.backend.calificaciones.services.CalificacionService;
 import com.sigsu.backend.catalogos.entities.AreaEntity;
 import com.sigsu.backend.catalogos.entities.CategoriaEntity;
@@ -286,10 +287,14 @@ public class SolicitudService {
         Specification<SolicitudEntity> specification = buildSpecification(user, estado, texto, desde, hasta,
                 categoriaId, prioridadId, responsableId, sinAsignar, reaperturaPendiente);
         List<SolicitudEntity> solicitudes = solicitudRepository.findAll(specification, CREATED_DESC);
+        List<Integer> ids = solicitudes.stream().map(SolicitudEntity::getId).toList();
         Map<Integer, AsignacionEntity> responsables = loadActiveAssignments(solicitudes);
+        Map<Integer, CalificacionEntity> calificaciones = calificacionService.vigentes(ids);
+        Map<Integer, Integer> reaperturas = reaperturaService.pendientes(ids);
 
         return solicitudes.stream()
-                .map(solicitud -> toResponse(solicitud, responsables.get(solicitud.getId())))
+                .map(solicitud -> toResponse(solicitud, responsables.get(solicitud.getId()),
+                        calificaciones.get(solicitud.getId()), reaperturas.get(solicitud.getId())))
                 .toList();
     }
 
@@ -414,14 +419,23 @@ public class SolicitudService {
     }
 
     private SolicitudResponse toResponse(SolicitudEntity solicitud, AsignacionEntity asignacion) {
+        return toResponse(solicitud, asignacion, calificacionService.vigente(solicitud.getId()),
+                reaperturaService.pendienteId(solicitud.getId()));
+    }
+
+    private SolicitudResponse toResponse(SolicitudEntity solicitud, AsignacionEntity asignacion,
+                                         CalificacionEntity calificacion, Integer reaperturaId) {
+        LocalDateTime limiteRevision = slaService.limiteEstado(solicitud);
+        LocalDateTime limiteResolucion = slaService.limiteResolucion(solicitud);
+
         return SolicitudResponse.from(
                 solicitud,
                 asignacion,
-                slaService.limiteEstado(solicitud),
-                slaService.limiteResolucion(solicitud),
-                slaService.plazoIncumplido(solicitud),
-                calificacionService.vigente(solicitud.getId()),
-                reaperturaService.pendienteId(solicitud.getId()));
+                limiteRevision,
+                limiteResolucion,
+                slaService.plazoIncumplido(solicitud, limiteRevision, limiteResolucion),
+                calificacion,
+                reaperturaId);
     }
 
     private AsignacionEntity activeAssignment(Integer solicitudId) {

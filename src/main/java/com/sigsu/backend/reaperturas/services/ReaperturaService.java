@@ -24,6 +24,10 @@ import com.sigsu.backend.solicitudes.repositories.SolicitudRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 @Service
 public class ReaperturaService {
 
@@ -125,6 +129,21 @@ public class ReaperturaService {
                 .findFirstBySolicitudIdAndEstadoOrderBySolicitadaEnDesc(solicitudId, EstadoReaperturaEnum.PENDIENTE)
                 .map(ReaperturaEntity::getId)
                 .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Integer, Integer> pendientes(List<Integer> solicitudIds) {
+        if (solicitudIds.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<Integer, Integer> pendientes = new HashMap<>();
+        for (ReaperturaEntity reapertura : reaperturaRepository
+                .findBySolicitudIdInAndEstadoOrderBySolicitadaEnDesc(solicitudIds, EstadoReaperturaEnum.PENDIENTE)) {
+            pendientes.putIfAbsent(reapertura.getSolicitud().getId(), reapertura.getId());
+        }
+
+        return pendientes;
     }
 
     private void aprobar(SolicitudEntity solicitud, ReaperturaEntity reapertura, UsuarioEntity supervisor) {

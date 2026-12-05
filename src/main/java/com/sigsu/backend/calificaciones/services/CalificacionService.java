@@ -21,7 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class CalificacionService {
@@ -99,6 +101,21 @@ public class CalificacionService {
     @Transactional(readOnly = true)
     public CalificacionEntity vigente(Integer solicitudId) {
         return calificacionRepository.findFirstBySolicitudIdOrderByCreadoEnDescIdDesc(solicitudId).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Integer, CalificacionEntity> vigentes(List<Integer> solicitudIds) {
+        if (solicitudIds.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<Integer, CalificacionEntity> vigentes = new HashMap<>();
+        for (CalificacionEntity calificacion : calificacionRepository
+                .findBySolicitudIdInOrderByCreadoEnAscIdAsc(solicitudIds)) {
+            vigentes.put(calificacion.getSolicitud().getId(), calificacion);
+        }
+
+        return vigentes;
     }
 
     private CalificacionResponse guardar(SolicitudEntity solicitud, CalificacionRequest request) {

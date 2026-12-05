@@ -26,7 +26,9 @@ import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class SlaService {
@@ -45,6 +47,7 @@ public class SlaService {
     private final PrioridadRepository prioridadRepository;
     private final HistorialEstadoRepository historialEstadoRepository;
     private final Clock clock;
+    private final Map<Integer, Set<LocalDate>> feriadosCache = new ConcurrentHashMap<>();
 
     public SlaService(PoliticaRepository politicaRepository, FeriadoRepository feriadoRepository,
                       PrioridadRepository prioridadRepository, HistorialEstadoRepository historialEstadoRepository,
@@ -70,9 +73,13 @@ public class SlaService {
 
     @Transactional(readOnly = true)
     public Set<LocalDate> feriadosDe(Integer version) {
-        return feriadoRepository.findByVersionOrderByFechaAsc(version).stream()
+        if (version == null) {
+            return Set.of();
+        }
+
+        return feriadosCache.computeIfAbsent(version, v -> feriadoRepository.findByVersionOrderByFechaAsc(v).stream()
                 .map(feriado -> feriado.getFecha())
-                .collect(java.util.stream.Collectors.toSet());
+                .collect(java.util.stream.Collectors.toSet()));
     }
 
     public PrioridadEntity prioridadMedia() {
@@ -187,8 +194,21 @@ public class SlaService {
     }
 
     public boolean plazoIncumplido(SolicitudEntity solicitud) {
+        return plazoIncumplido(solicitud, limiteEstado(solicitud), limiteResolucion(solicitud));
+    }
+
+    public boolean plazoIncumplido(SolicitudEntity solicitud, LocalDateTime limiteRevision,
+                                   LocalDateTime limiteResolucion) {
         if (solicitud.getEstado() != EstadoSolicitudEnum.CERRADA) {
-            return vencida(solicitud);
+            LocalDateTime ahora = LocalDateTime.now(clock);
+            if (limiteRevision != null && ahora.isAfter(limiteRevision)) {
+                return true;
+            }
+            if (solicitud.getEstado() != EstadoSolicitudEnum.RESUELTA
+                    && limiteResolucion != null && ahora.isAfter(limiteResolucion)) {
+                return true;
+            }
+            return false;
         }
         if (solicitud.getTipoCierre() != TipoCierreEnum.RESUELTA || solicitud.getResueltaEn() == null
                 || solicitud.getCerradaEn() == null) {
