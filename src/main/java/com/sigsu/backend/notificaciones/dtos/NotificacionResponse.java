@@ -2,6 +2,7 @@ package com.sigsu.backend.notificaciones.dtos;
 
 import com.sigsu.backend.common.time.Tiempo;
 import com.sigsu.backend.notificaciones.entities.NotificacionEntity;
+import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 
 import java.time.OffsetDateTime;
 
@@ -41,13 +42,27 @@ public class NotificacionResponse {
         String codigo = notificacion.getSolicitud().getCodigo();
 
         return switch (notificacion.getTipoEvento()) {
-            case CAMBIO_ESTADO -> "La solicitud " + codigo + " cambió de estado";
+            case CAMBIO_ESTADO -> notificacion.getEstado() == null
+                    ? "La solicitud " + codigo + " cambió de estado"
+                    : "La solicitud " + codigo + " pasó a " + etiqueta(notificacion.getEstado());
             case RESUELTA -> "La solicitud " + codigo + " fue resuelta";
             case CERRADA -> "La solicitud " + codigo + " fue cerrada";
             case DUPLICADA -> "La solicitud " + codigo + " fue cerrada por duplicidad";
             case REAPERTURA -> "La solicitud " + codigo + " tiene novedades de reapertura";
             case REVISION -> "La solicitud " + codigo + " tiene una calificación baja pendiente de revisión";
+            case REVISION_VENCIDA -> "La revisión por calificación baja de la solicitud " + codigo + " venció";
             case VENCIMIENTO -> "La solicitud " + codigo + " superó el plazo de su estado";
+        };
+    }
+
+    private static String etiqueta(EstadoSolicitudEnum estado) {
+        return switch (estado) {
+            case REGISTRADA -> "Registrada";
+            case EN_EVALUACION -> "En evaluación";
+            case ASIGNADA -> "Asignada";
+            case EN_ATENCION -> "En atención";
+            case RESUELTA -> "Resuelta";
+            case CERRADA -> "Cerrada";
         };
     }
 

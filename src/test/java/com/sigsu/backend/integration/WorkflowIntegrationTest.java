@@ -37,6 +37,19 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
                 .andReturn();
         Integer reaperturaId = JsonPath.read(request.getResponse().getContentAsString(), "$.id");
 
+        mockMvc.perform(get("/api/solicitudes/" + escenario.solicitud.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(escenario.supervisor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reaperturaPendiente").value(true))
+                .andExpect(jsonPath("$.reaperturaId").value(reaperturaId));
+
+        mockMvc.perform(get("/api/solicitudes?reaperturaPendiente=true")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(escenario.supervisor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(escenario.solicitud.getId()))
+                .andExpect(jsonPath("$[0].reaperturaId").value(reaperturaId));
+
         mockMvc.perform(put("/api/solicitudes/" + escenario.solicitud.getId() + "/reaperturas/" + reaperturaId)
                         .header(HttpHeaders.AUTHORIZATION, bearer(escenario.supervisor))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -52,6 +65,8 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.estado").value("EN_ATENCION"))
                 .andExpect(jsonPath("$.solucion").doesNotExist())
                 .andExpect(jsonPath("$.resueltaEn").doesNotExist())
+                .andExpect(jsonPath("$.reaperturaPendiente").value(false))
+                .andExpect(jsonPath("$.reaperturaId").doesNotExist())
                 .andExpect(jsonPath("$.responsableId").value(escenario.tecnico.getId()));
 
         mockMvc.perform(put("/api/solicitudes/" + escenario.solicitud.getId() + "/estado")
@@ -86,7 +101,8 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
                         .header(HttpHeaders.AUTHORIZATION, bearer(escenario.solicitante)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("RESUELTA"))
-                .andExpect(jsonPath("$.reaperturaPendiente").value(false));
+                .andExpect(jsonPath("$.reaperturaPendiente").value(false))
+                .andExpect(jsonPath("$.reaperturaId").doesNotExist());
 
         mockMvc.perform(put("/api/solicitudes/" + escenario.solicitud.getId() + "/estado")
                         .header(HttpHeaders.AUTHORIZATION, bearer(escenario.supervisor))
@@ -113,6 +129,66 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.message")
                         .value("Decida la reapertura pendiente antes de cerrar"));
+    }
+
+    @Test
+    @DisplayName("INT-38 y API-28 rechazan una decisión de reapertura fuera de la ventana")
+    void rejectsReopeningDecisionAfterTheWindow() throws Exception {
+        UsuarioEntity supervisor = createUser("sup", RolEnum.SUPERVISOR);
+        UsuarioEntity solicitante = createUser("sol", RolEnum.SOLICITANTE);
+        SolicitudEntity solicitud = createSolicitud(solicitante, EstadoSolicitudEnum.RESUELTA);
+        setCreatedAt(solicitud, LocalDateTime.now().minusDays(20));
+        setResueltaEn(solicitud, LocalDateTime.now().minusDays(10));
+
+        MvcResult request = mockMvc.perform(post("/api/solicitudes/" + solicitud.getId() + "/reaperturas")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(solicitante)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Integer reaperturaId = JsonPath.read(request.getResponse().getContentAsString(), "$.id");
+
+        mockMvc.perform(put("/api/solicitudes/" + solicitud.getId() + "/reaperturas/" + reaperturaId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"decision\":\"APROBAR\",\"motivo\":\"Procede\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message")
+                        .value("El plazo para decidir la reapertura ya venció"));
+    }
+
+    @Test
+    @DisplayName("INT-40 y API-30 el historial incluye las asignaciones y sus datos")
+    void includesAssignmentsInTheHistory() throws Exception {
+        UsuarioEntity supervisor = createUser("sup", RolEnum.SUPERVISOR);
+        UsuarioEntity solicitante = createUser("sol", RolEnum.SOLICITANTE);
+        UsuarioEntity techOne = createUser("tec1", RolEnum.TECNICO);
+        UsuarioEntity techTwo = createUser("tec2", RolEnum.TECNICO);
+        CategoriaEntity categoria = createCategoria();
+        PrioridadEntity prioridad = prioridad("MEDIA");
+        AreaEntity area = createArea();
+        SolicitudEntity solicitud = createSolicitud(solicitante, EstadoSolicitudEnum.EN_EVALUACION);
+        solicitud.setCategoria(categoria);
+        solicitud.setPrioridad(prioridad);
+        solicitud.setArea(area);
+        solicitudRepository.save(solicitud);
+
+        mockMvc.perform(post("/api/solicitudes/" + solicitud.getId() + "/asignaciones")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tecnicoId\":" + techOne.getId() + "}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/solicitudes/" + solicitud.getId() + "/asignaciones")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tecnicoId\":" + techTwo.getId() + "}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/solicitudes/" + solicitud.getId() + "/historial")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.tipo == 'ASIGNACION')].tecnicoId")
+                        .value(org.hamcrest.Matchers.containsInAnyOrder(techOne.getId(), techTwo.getId())))
+                .andExpect(jsonPath("$[?(@.tipo == 'ESTADO')]").exists());
     }
 
     @Test
@@ -161,6 +237,64 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("INT-44 confirma una duplicada con distinta redacción y la misma categoría")
+    void confirmsDuplicateWithDifferentWording() throws Exception {
+        UsuarioEntity supervisor = createUser("sup-dup", RolEnum.SUPERVISOR);
+        UsuarioEntity solicitante = createUser("sol-dup", RolEnum.SOLICITANTE);
+        CategoriaEntity categoria = createCategoria();
+        PrioridadEntity prioridad = prioridad("MEDIA");
+        AreaEntity area = createArea();
+
+        SolicitudEntity principal = createSolicitud(solicitante, EstadoSolicitudEnum.REGISTRADA);
+        principal.setTitulo("Proyector no enciende en salon 205");
+        principal.setUbicacion("Salon 205");
+        principal.setCategoria(categoria);
+        principal.setPrioridad(prioridad);
+        principal.setArea(area);
+        solicitudRepository.save(principal);
+
+        SolicitudEntity duplicada = createSolicitud(solicitante, EstadoSolicitudEnum.REGISTRADA);
+        duplicada.setTitulo("El proyector del 205 no da imagen");
+        duplicada.setUbicacion("Salon 205");
+        duplicada.setCategoria(categoria);
+        duplicada.setPrioridad(prioridad);
+        duplicada.setArea(area);
+        solicitudRepository.save(duplicada);
+
+        mockMvc.perform(put("/api/solicitudes/" + duplicada.getId() + "/duplicado")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"solicitudPrincipalId\":" + principal.getId()
+                                + ",\"motivo\":\"Mismo proyector y misma aula\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("CERRADA"))
+                .andExpect(jsonPath("$.tipoCierre").value("DUPLICADA"))
+                .andExpect(jsonPath("$.solicitudPrincipalId").value(principal.getId()));
+    }
+
+    @Test
+    @DisplayName("INT-45 el aviso de cambio de estado incluye el estado nuevo")
+    void notificationIncludesTheNewState() throws Exception {
+        UsuarioEntity supervisor = createUser("sup-not", RolEnum.SUPERVISOR);
+        UsuarioEntity solicitante = createUser("sol-not", RolEnum.SOLICITANTE);
+        SolicitudEntity solicitud = createSolicitud(solicitante, EstadoSolicitudEnum.REGISTRADA);
+
+        mockMvc.perform(put("/api/solicitudes/" + solicitud.getId() + "/estado")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"estado\":\"EN_EVALUACION\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("EN_EVALUACION"));
+
+        mockMvc.perform(get("/api/notificaciones")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(solicitante)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].tipoEvento").value("CAMBIO_ESTADO"))
+                .andExpect(jsonPath("$[0].mensaje")
+                        .value("La solicitud " + solicitud.getCodigo() + " pasó a En evaluación"));
+    }
+
+    @Test
     @DisplayName("INT-36 el supervisor confirma la duplicada y el dashboard la excluye")
     void confirmsDuplicateAndExcludesIt() throws Exception {
         UsuarioEntity supervisor = createUser("sup", RolEnum.SUPERVISOR);
@@ -186,7 +320,8 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
 
         mockMvc.perform(get("/api/dashboard").header(HttpHeaders.AUTHORIZATION, bearer(supervisor)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(1));
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.duplicadas").value(1));
 
         assertThat(historialEstadoRepository.findBySolicitudIdOrderByCambiadoEnAsc(duplicada.getId())).hasSize(1);
     }

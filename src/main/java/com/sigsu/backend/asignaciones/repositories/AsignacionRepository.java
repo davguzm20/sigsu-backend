@@ -15,4 +15,6 @@ public interface AsignacionRepository extends JpaRepository<AsignacionEntity, In
     Optional<AsignacionEntity> findFirstBySolicitudIdAndFinalizadaEnIsNull(Integer solicitudId);
 
     List<AsignacionEntity> findBySolicitudIdInAndFinalizadaEnIsNull(List<Integer> solicitudIds);
+
+    List<AsignacionEntity> findBySolicitudIdOrderByAsignadaEnAsc(Integer solicitudId);
 }

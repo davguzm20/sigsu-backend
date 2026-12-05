@@ -64,6 +64,7 @@ class DashboardServiceTest {
         assertThat(response.getPendientes()).isZero();
         assertThat(response.getAtendidas()).isZero();
         assertThat(response.getVencidas()).isZero();
+        assertThat(response.getDuplicadas()).isZero();
         assertThat(response.getPorcentajeResuelto()).isZero();
         assertThat(response.getTiempoPromedioAtencionHoras()).isZero();
         assertThat(response.getCalificacionPromedio()).isNull();
@@ -97,6 +98,7 @@ class DashboardServiceTest {
         assertThat(response.getTotal()).isEqualTo(6);
         assertThat(response.getPendientes()).isEqualTo(4);
         assertThat(response.getAtendidas()).isEqualTo(2);
+        assertThat(response.getDuplicadas()).isEqualTo(1);
         assertThat(response.getTotalAtendidas()).isEqualTo(2);
         assertThat(response.getPorcentajeResuelto()).isEqualTo(33.3);
     }
@@ -113,6 +115,7 @@ class DashboardServiceTest {
         DashboardResponse response = dashboardService.build(null, null, null, null);
 
         assertThat(response.getVencidas()).isEqualTo(1);
+        assertThat(response.getDuplicadas()).isEqualTo(1);
     }
 
     @Test
@@ -190,6 +193,8 @@ class DashboardServiceTest {
 
         DashboardResponse response = dashboardService.build(null, null, null, null);
 
+        assertThat(response.getTotal()).isEqualTo(3);
+        assertThat(response.getDuplicadas()).isEqualTo(1);
         assertThat(response.getPorCategoria())
                 .extracting(IndicadorResponse::getNombre, IndicadorResponse::getTotal)
                 .containsExactly(tuple("Redes", 2L), tuple("Soporte", 1L));

@@ -63,7 +63,7 @@ public class NotificacionService {
             case CERRADA -> TipoEventoEnum.CERRADA;
             default -> TipoEventoEnum.CAMBIO_ESTADO;
         };
-        crear(solicitud, solicitud.getSolicitante(), tipo, referencia);
+        crear(solicitud, solicitud.getSolicitante(), tipo, referencia, destino);
     }
 
     @Transactional
@@ -103,6 +103,11 @@ public class NotificacionService {
     }
 
     private void crear(SolicitudEntity solicitud, UsuarioEntity destinatario, TipoEventoEnum tipo, String referencia) {
+        crear(solicitud, destinatario, tipo, referencia, null);
+    }
+
+    private void crear(SolicitudEntity solicitud, UsuarioEntity destinatario, TipoEventoEnum tipo, String referencia,
+                       EstadoSolicitudEnum estado) {
         if (destinatario == null) {
             return;
         }
@@ -116,6 +121,7 @@ public class NotificacionService {
         notificacion.setDestinatario(destinatario);
         notificacion.setSolicitud(solicitud);
         notificacion.setTipoEvento(tipo);
+        notificacion.setEstado(estado);
         notificacion.setLeida(false);
         notificacion.setClaveEvento(clave);
         notificacionRepository.save(notificacion);

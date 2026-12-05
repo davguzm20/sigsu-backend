@@ -15,6 +15,7 @@ import com.sigsu.backend.reaperturas.dtos.ReaperturaResponse;
 import com.sigsu.backend.reaperturas.entities.EstadoReaperturaEnum;
 import com.sigsu.backend.reaperturas.entities.ReaperturaEntity;
 import com.sigsu.backend.reaperturas.repositories.ReaperturaRepository;
+import com.sigsu.backend.sla.services.SlaService;
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.entities.HistorialEstadoEntity;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
@@ -23,6 +24,10 @@ import com.sigsu.backend.solicitudes.repositories.SolicitudRepository;
 import io.micrometer.observation.annotation.Observed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class ReaperturaService {
@@ -34,22 +39,25 @@ public class ReaperturaService {
     private static final String ALREADY_PENDING = "La solicitud ya tiene una reapertura pendiente";
     private static final String ALREADY_DECIDED = "La reapertura ya fue decidida";
     private static final String NO_LONGER_RESOLVED = "La solicitud ya no está resuelta";
+    private static final String DECISION_WINDOW_EXPIRED = "El plazo para decidir la reapertura ya venció";
 
     private final ReaperturaRepository reaperturaRepository;
     private final SolicitudRepository solicitudRepository;
     private final AsignacionRepository asignacionRepository;
     private final HistorialEstadoRepository historialEstadoRepository;
     private final NotificacionService notificacionService;
+    private final SlaService slaService;
 
     public ReaperturaService(ReaperturaRepository reaperturaRepository, SolicitudRepository solicitudRepository,
                              AsignacionRepository asignacionRepository,
                              HistorialEstadoRepository historialEstadoRepository,
-                             NotificacionService notificacionService) {
+                             NotificacionService notificacionService, SlaService slaService) {
         this.reaperturaRepository = reaperturaRepository;
         this.solicitudRepository = solicitudRepository;
         this.asignacionRepository = asignacionRepository;
         this.historialEstadoRepository = historialEstadoRepository;
         this.notificacionService = notificacionService;
+        this.slaService = slaService;
     }
 
     @Transactional
@@ -94,6 +102,9 @@ public class ReaperturaService {
         if (solicitud.getEstado() != EstadoSolicitudEnum.RESUELTA) {
             throw new BusinessRuleException(NO_LONGER_RESOLVED);
         }
+        if (slaService.vencida(solicitud)) {
+            throw new BusinessRuleException(DECISION_WINDOW_EXPIRED);
+        }
 
         reapertura.setSupervisor(supervisor);
         reapertura.setDecididaEn(Tiempo.ahoraUtc());
@@ -113,6 +124,29 @@ public class ReaperturaService {
     @Transactional(readOnly = true)
     public boolean hayPendiente(Integer solicitudId) {
         return reaperturaRepository.existsBySolicitudIdAndEstado(solicitudId, EstadoReaperturaEnum.PENDIENTE);
+    }
+
+    @Transactional(readOnly = true)
+    public Integer pendienteId(Integer solicitudId) {
+        return reaperturaRepository
+                .findFirstBySolicitudIdAndEstadoOrderBySolicitadaEnDesc(solicitudId, EstadoReaperturaEnum.PENDIENTE)
+                .map(ReaperturaEntity::getId)
+                .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Integer, Integer> pendientes(List<Integer> solicitudIds) {
+        if (solicitudIds.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<Integer, Integer> pendientes = new HashMap<>();
+        for (ReaperturaEntity reapertura : reaperturaRepository
+                .findBySolicitudIdInAndEstadoOrderBySolicitadaEnDesc(solicitudIds, EstadoReaperturaEnum.PENDIENTE)) {
+            pendientes.putIfAbsent(reapertura.getSolicitud().getId(), reapertura.getId());
+        }
+
+        return pendientes;
     }
 
     private void aprobar(SolicitudEntity solicitud, ReaperturaEntity reapertura, UsuarioEntity supervisor) {

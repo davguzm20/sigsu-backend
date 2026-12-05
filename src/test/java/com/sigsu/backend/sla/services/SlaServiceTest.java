@@ -11,6 +11,7 @@ import com.sigsu.backend.sla.repositories.PoliticaRepository;
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.entities.HistorialEstadoEntity;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
+import com.sigsu.backend.solicitudes.entities.TipoCierreEnum;
 import com.sigsu.backend.solicitudes.repositories.HistorialEstadoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -187,6 +188,68 @@ class SlaServiceTest {
         assertThatThrownBy(() -> slaService.horasDe(incompleta, alta, null, EstadoSolicitudEnum.RESUELTA))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessage("La política no tiene un plazo para la prioridad y el estado indicados");
+    }
+
+    @Test
+    @DisplayName("UT-REA-12 la decisión en el límite de revisión todavía es válida")
+    void keepsTheReopeningWindowValidAtTheBoundary() {
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.RESUELTA, alta,
+                LocalDateTime.of(2026, 6, 22, 14, 0));
+        solicitud.setResueltaEn(LocalDateTime.of(2026, 6, 22, 14, 0));
+        LocalDateTime limite = LocalDateTime.of(2026, 6, 25, 14, 0);
+
+        SlaService enElLimite = new SlaService(politicaRepository, feriadoRepository, prioridadRepository,
+                historialEstadoRepository, Clock.fixed(limite.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
+        SlaService unSegundoDespues = new SlaService(politicaRepository, feriadoRepository, prioridadRepository,
+                historialEstadoRepository, Clock.fixed(limite.plusSeconds(1).toInstant(ZoneOffset.UTC),
+                        ZoneOffset.UTC));
+
+        assertThat(enElLimite.vencida(solicitud)).isFalse();
+        assertThat(unSegundoDespues.vencida(solicitud)).isTrue();
+    }
+
+    @Test
+    @DisplayName("UT-SOL-18 marca plazo incumplido en una solicitud abierta vencida")
+    void marksAnOverdueOpenRequest() {
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.REGISTRADA, alta,
+                LocalDateTime.of(2026, 6, 22, 14, 0));
+
+        assertThat(slaService.plazoIncumplido(solicitud)).isTrue();
+    }
+
+    @Test
+    @DisplayName("UT-SOL-19 no marca plazo incumplido antes del vencimiento")
+    void doesNotMarkAnOpenRequestBeforeTheDeadline() {
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.REGISTRADA, alta,
+                LocalDateTime.of(2026, 6, 26, 21, 0));
+
+        assertThat(slaService.plazoIncumplido(solicitud)).isFalse();
+    }
+
+    @Test
+    @DisplayName("UT-SOL-20 conserva el incumplimiento al cerrar y lo ignora en una duplicada")
+    void keepsTheHistoricalOverdueFlag() {
+        SolicitudEntity cerradaTarde = solicitud(EstadoSolicitudEnum.CERRADA, alta,
+                LocalDateTime.of(2026, 6, 22, 14, 0));
+        cerradaTarde.setTipoCierre(TipoCierreEnum.RESUELTA);
+        cerradaTarde.setResueltaEn(LocalDateTime.of(2026, 6, 22, 14, 0));
+        cerradaTarde.setCerradaEn(LocalDateTime.of(2026, 6, 25, 15, 0));
+
+        SolicitudEntity cerradaATiempo = solicitud(EstadoSolicitudEnum.CERRADA, alta,
+                LocalDateTime.of(2026, 6, 22, 14, 0));
+        cerradaATiempo.setTipoCierre(TipoCierreEnum.RESUELTA);
+        cerradaATiempo.setResueltaEn(LocalDateTime.of(2026, 6, 22, 14, 0));
+        cerradaATiempo.setCerradaEn(LocalDateTime.of(2026, 6, 25, 13, 0));
+
+        SolicitudEntity duplicada = solicitud(EstadoSolicitudEnum.CERRADA, alta,
+                LocalDateTime.of(2026, 6, 22, 14, 0));
+        duplicada.setTipoCierre(TipoCierreEnum.DUPLICADA);
+        duplicada.setResueltaEn(LocalDateTime.of(2026, 6, 22, 14, 0));
+        duplicada.setCerradaEn(LocalDateTime.of(2026, 6, 25, 15, 0));
+
+        assertThat(slaService.plazoIncumplido(cerradaTarde)).isTrue();
+        assertThat(slaService.plazoIncumplido(cerradaATiempo)).isFalse();
+        assertThat(slaService.plazoIncumplido(duplicada)).isFalse();
     }
 
     private PoliticaEntity politica() {

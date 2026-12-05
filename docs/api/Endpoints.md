@@ -101,7 +101,7 @@ Al registrar, el sistema normaliza título y ubicación, bloquea la fila del sol
 
 Todas las respuestas de error incluyen `requestId`, el mismo valor del encabezado `X-Request-Id`, para buscar la petición en los logs y trazas.
 
-La confirmación por el supervisor exige una principal del mismo solicitante y del mismo asunto, rechaza autorreferencias y ciclos, y cierra la duplicada con `tipoCierre = DUPLICADA` sin borrar evidencias ni historial.
+La confirmación por el supervisor exige una principal del mismo solicitante y, cuando ambas solicitudes ya están clasificadas, la misma categoría. El título puede estar redactado distinto porque el supervisor valida el asunto con el motivo. Rechaza autorreferencias, ciclos y principales duplicadas, y cierra la duplicada con `tipoCierre = DUPLICADA` sin borrar evidencias ni historial.
 
 ## Plazos, políticas y calendario
 
@@ -127,4 +127,4 @@ La confirmación por el supervisor exige una principal del mismo solicitante y d
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./mvnw -B clean test
 ```
 
-La corrida del 27/11/2026 dejó 200 pruebas en verde. La aplicación arrancó contra la base recreada de Clever Cloud, Flyway aplicó V1 a V6 y `ddl-auto: validate` pasó.
+La corrida del 4/12/2026 dejó 245 pruebas en verde. La aplicación arrancó contra la base recreada de Clever Cloud, Flyway aplicó V1 a V6 y `ddl-auto: validate` pasó.

@@ -78,7 +78,7 @@ class DashboardIntegrationTest extends IntegrationTestBase {
         inProgress.setPrioridad(medium);
         solicitudRepository.save(inProgress);
         assign(inProgress, techTwo, supervisor, null);
-        setCreatedAt(inProgress, LocalDateTime.of(2026, 1, 5, 14, 0));
+        setCreatedAt(inProgress, base.minusDays(7));
 
         SolicitudEntity registered = createSolicitud(solicitante, EstadoSolicitudEnum.REGISTRADA);
         registered.setCategoria(categoryB);
@@ -102,6 +102,7 @@ class DashboardIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.pendientes").value(2))
                 .andExpect(jsonPath("$.atendidas").value(2))
                 .andExpect(jsonPath("$.vencidas").value(1))
+                .andExpect(jsonPath("$.duplicadas").value(1))
                 .andExpect(jsonPath("$.porcentajeResuelto").value(50.0))
                 .andExpect(jsonPath("$.tiempoPromedioAtencionHoras").value(4.0))
                 .andExpect(jsonPath("$.calificacionPromedio").value(4.0))
@@ -117,6 +118,64 @@ class DashboardIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.porPrioridad.length()").value(2))
                 .andExpect(jsonPath("$.porResponsable.length()").value(2))
                 .andExpect(jsonPath("$.porResponsable[0].total").value(2));
+    }
+
+    @Test
+    @DisplayName("INT-41 el dashboard filtra por estado y responsable")
+    void filtersByStateAndResponsible() throws Exception {
+        UsuarioEntity supervisor = createUser("sup", RolEnum.SUPERVISOR);
+        UsuarioEntity solicitante = createUser("sol", RolEnum.SOLICITANTE);
+        UsuarioEntity techOne = createUser("tec1", RolEnum.TECNICO);
+        UsuarioEntity techTwo = createUser("tec2", RolEnum.TECNICO);
+        CategoriaEntity categoria = createCategoria();
+        PrioridadEntity prioridad = prioridad("MEDIA");
+
+        SolicitudEntity one = createSolicitud(solicitante, EstadoSolicitudEnum.EN_ATENCION);
+        one.setCategoria(categoria);
+        one.setPrioridad(prioridad);
+        solicitudRepository.save(one);
+        assign(one, techOne, supervisor, null);
+        setCreatedAt(one, LocalDateTime.now().minusMinutes(10));
+
+        SolicitudEntity two = createSolicitud(solicitante, EstadoSolicitudEnum.EN_ATENCION);
+        two.setCategoria(categoria);
+        two.setPrioridad(prioridad);
+        solicitudRepository.save(two);
+        assign(two, techTwo, supervisor, null);
+        setCreatedAt(two, LocalDateTime.now().minusMinutes(10));
+
+        SolicitudEntity resolved = createSolicitud(solicitante, EstadoSolicitudEnum.RESUELTA);
+        resolved.setCategoria(categoria);
+        resolved.setPrioridad(prioridad);
+        solicitudRepository.save(resolved);
+        assign(resolved, techOne, supervisor, null);
+        setCreatedAt(resolved, LocalDateTime.now().minusMinutes(10));
+        setResueltaEn(resolved, LocalDateTime.now().minusMinutes(5));
+
+        mockMvc.perform(get("/api/dashboard?estado=EN_ATENCION")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2));
+
+        mockMvc.perform(get("/api/dashboard?responsableId=" + techOne.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2));
+
+        mockMvc.perform(get("/api/dashboard?estado=EN_ATENCION&responsableId=" + techOne.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1));
+    }
+
+    @Test
+    @DisplayName("API-31 rechaza un estado inexistente en el dashboard")
+    void rejectsAnInvalidState() throws Exception {
+        UsuarioEntity supervisor = createUser("sup", RolEnum.SUPERVISOR);
+
+        mockMvc.perform(get("/api/dashboard?estado=INVENTADO")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor)))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

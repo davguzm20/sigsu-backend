@@ -8,5 +8,6 @@ public enum TipoEventoEnum {
     DUPLICADA,
     REAPERTURA,
     REVISION,
+    REVISION_VENCIDA,
     VENCIMIENTO
 }

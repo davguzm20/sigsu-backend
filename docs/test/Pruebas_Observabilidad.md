@@ -1,8 +1,8 @@
 # Pruebas de observabilidad
 
 Fecha de ejecución: 04/12/2026. Entorno local: JDK 25, Podman 5.8 y MySQL 8.4 en
-Testcontainers. Entorno de CI: JDK 21 y Docker. Resultado: suite completa **225 pruebas,
-225 pasaron, 0 fallaron**.
+Testcontainers. Entorno de CI: JDK 21 y Docker. Resultado: suite completa **272 pruebas,
+272 pasaron, 0 fallaron**.
 
 Comando de la suite completa:
 
@@ -15,6 +15,10 @@ TESTCONTAINERS_HOST_OVERRIDE=localhost \
 
 En un entorno con Docker estándar basta `./mvnw -B clean verify`. Las pruebas unitarias y
 de API se pueden ejecutar sin Docker con `./mvnw -B -Dtest='!*IntegrationTest' test`.
+
+La suite consolidada suma 272 pruebas: 179 unitarias, 26 de API y 67 de integración.
+De ellas, 25 son nuevas de observabilidad (19 unitarias/API y 6 de integración); las otras
+247 ya existían en `develop`.
 
 ## Unitarias y de API (19)
 

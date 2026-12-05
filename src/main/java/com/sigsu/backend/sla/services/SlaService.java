@@ -13,6 +13,7 @@ import com.sigsu.backend.sla.repositories.PoliticaRepository;
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.entities.HistorialEstadoEntity;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
+import com.sigsu.backend.solicitudes.entities.TipoCierreEnum;
 import com.sigsu.backend.solicitudes.repositories.HistorialEstadoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +26,9 @@ import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class SlaService {
@@ -44,6 +47,7 @@ public class SlaService {
     private final PrioridadRepository prioridadRepository;
     private final HistorialEstadoRepository historialEstadoRepository;
     private final Clock clock;
+    private final Map<Integer, Set<LocalDate>> feriadosCache = new ConcurrentHashMap<>();
 
     public SlaService(PoliticaRepository politicaRepository, FeriadoRepository feriadoRepository,
                       PrioridadRepository prioridadRepository, HistorialEstadoRepository historialEstadoRepository,
@@ -69,9 +73,13 @@ public class SlaService {
 
     @Transactional(readOnly = true)
     public Set<LocalDate> feriadosDe(Integer version) {
-        return feriadoRepository.findByVersionOrderByFechaAsc(version).stream()
+        if (version == null) {
+            return Set.of();
+        }
+
+        return feriadosCache.computeIfAbsent(version, v -> feriadoRepository.findByVersionOrderByFechaAsc(v).stream()
                 .map(feriado -> feriado.getFecha())
-                .collect(java.util.stream.Collectors.toSet());
+                .collect(java.util.stream.Collectors.toSet()));
     }
 
     public PrioridadEntity prioridadMedia() {
@@ -183,6 +191,40 @@ public class SlaService {
         }
 
         return false;
+    }
+
+    public boolean plazoIncumplido(SolicitudEntity solicitud) {
+        return plazoIncumplido(solicitud, limiteEstado(solicitud), limiteResolucion(solicitud));
+    }
+
+    public boolean plazoIncumplido(SolicitudEntity solicitud, LocalDateTime limiteRevision,
+                                   LocalDateTime limiteResolucion) {
+        if (solicitud.getEstado() != EstadoSolicitudEnum.CERRADA) {
+            LocalDateTime ahora = LocalDateTime.now(clock);
+            if (limiteRevision != null && ahora.isAfter(limiteRevision)) {
+                return true;
+            }
+            if (solicitud.getEstado() != EstadoSolicitudEnum.RESUELTA
+                    && limiteResolucion != null && ahora.isAfter(limiteResolucion)) {
+                return true;
+            }
+            return false;
+        }
+        if (solicitud.getTipoCierre() != TipoCierreEnum.RESUELTA || solicitud.getResueltaEn() == null
+                || solicitud.getCerradaEn() == null) {
+            return false;
+        }
+
+        LocalDateTime limite = limiteRevision(solicitud, solicitud.getResueltaEn());
+        return solicitud.getCerradaEn().isAfter(limite);
+    }
+
+    private LocalDateTime limiteRevision(SolicitudEntity solicitud, LocalDateTime inicio) {
+        PoliticaEntity politica = solicitud.getPolitica();
+        PrioridadEntity prioridad = prioridadDe(solicitud.getPrioridad());
+        int horas = horasDe(politica, prioridad, solicitud.getCategoria(), EstadoSolicitudEnum.RESUELTA);
+
+        return sumarHorasHabiles(inicio, horas, politica, feriadosDe(solicitud.getCalendarioVersion()));
     }
 
     public double horasHabilesEntre(LocalDateTime desdeUtc, LocalDateTime hastaUtc, PoliticaEntity politica,

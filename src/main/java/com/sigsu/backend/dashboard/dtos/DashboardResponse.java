@@ -8,6 +8,7 @@ public class DashboardResponse {
     private final Long pendientes;
     private final Long atendidas;
     private final Long vencidas;
+    private final Long duplicadas;
     private final Double porcentajeResuelto;
     private final Double tiempoPromedioAtencionHoras;
     private final Double calificacionPromedio;
@@ -20,8 +21,9 @@ public class DashboardResponse {
     private final List<IndicadorResponse> porPrioridad;
     private final List<IndicadorResponse> porResponsable;
 
-    public DashboardResponse(Long total, Long pendientes, Long atendidas, Long vencidas, Double porcentajeResuelto,
-                             Double tiempoPromedioAtencionHoras, Double calificacionPromedio, Long totalCalificaciones,
+    public DashboardResponse(Long total, Long pendientes, Long atendidas, Long vencidas, Long duplicadas,
+                             Double porcentajeResuelto, Double tiempoPromedioAtencionHoras,
+                             Double calificacionPromedio, Long totalCalificaciones,
                              List<CalificacionResponsableResponse> calificacionPorResponsable, Long totalAtendidas,
                              Long totalCalificadas, Double porcentajeParticipacion,
                              List<IndicadorResponse> porCategoria, List<IndicadorResponse> porPrioridad,
@@ -30,6 +32,7 @@ public class DashboardResponse {
         this.pendientes = pendientes;
         this.atendidas = atendidas;
         this.vencidas = vencidas;
+        this.duplicadas = duplicadas;
         this.porcentajeResuelto = porcentajeResuelto;
         this.tiempoPromedioAtencionHoras = tiempoPromedioAtencionHoras;
         this.calificacionPromedio = calificacionPromedio;
@@ -57,6 +60,10 @@ public class DashboardResponse {
 
     public Long getVencidas() {
         return vencidas;
+    }
+
+    public Long getDuplicadas() {
+        return duplicadas;
     }
 
     public Double getPorcentajeResuelto() {

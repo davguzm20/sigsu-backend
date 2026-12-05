@@ -187,6 +187,41 @@ class CalificacionServiceTest {
         assertThat(calificacionService.registrar(1, request(5, null), solicitante).getNota()).isEqualTo(5);
     }
 
+    @Test
+    @DisplayName("UT-CAL-10 el historial de calificación identifica al autor")
+    void includesTheAuthorInTheHistory() {
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.RESUELTA, null, AHORA.minusHours(2), null);
+        when(solicitudRepository.findById(1)).thenReturn(Optional.of(solicitud));
+        when(calificacionRepository.findBySolicitudIdOrderByCreadoEnAscIdAsc(1))
+                .thenReturn(List.of(calificacion(solicitud, (byte) 5)));
+
+        CalificacionResponse response = calificacionService.consultar(1, solicitante);
+
+        assertThat(response.getHistorial().getFirst().getAutorId()).isEqualTo(1);
+        assertThat(response.getHistorial().getFirst().getAutorNombre()).isEqualTo("Ana Perez");
+    }
+
+    @Test
+    @DisplayName("UT-CAL-12 la edición conserva el autor en cada entrada")
+    void keepsTheAuthorOnEdit() {
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.RESUELTA, null, AHORA.minusHours(2), null);
+        when(solicitudRepository.findByIdForUpdate(1)).thenReturn(Optional.of(solicitud));
+        when(calificacionRepository.existsBySolicitudId(1)).thenReturn(true);
+        when(calificacionRepository.save(any(CalificacionEntity.class)))
+                .thenReturn(calificacion(solicitud, (byte) 3));
+        when(calificacionRepository.findBySolicitudIdOrderByCreadoEnAscIdAsc(1))
+                .thenReturn(List.of(calificacion(solicitud, (byte) 5), calificacion(solicitud, (byte) 3)));
+
+        CalificacionResponse response = calificacionService.editar(1, request(3, "Regular"), solicitante);
+
+        assertThat(response.getHistorial()).hasSize(2);
+        assertThat(response.getHistorial())
+                .allSatisfy(item -> {
+                    assertThat(item.getAutorId()).isEqualTo(1);
+                    assertThat(item.getAutorNombre()).isEqualTo("Ana Perez");
+                });
+    }
+
     private CalificacionRequest request(int nota, String comentario) {
         CalificacionRequest request = new CalificacionRequest();
         request.setNota(nota);
@@ -199,6 +234,12 @@ class CalificacionServiceTest {
         ReflectionTestUtils.setField(calificacion, "id", 1);
         ReflectionTestUtils.setField(calificacion, "creadoEn", AHORA);
         calificacion.setNota(nota);
+        return calificacion;
+    }
+
+    private CalificacionEntity calificacion(SolicitudEntity solicitud, byte nota) {
+        CalificacionEntity calificacion = calificacion(nota);
+        calificacion.setSolicitud(solicitud);
         return calificacion;
     }
 

@@ -90,9 +90,10 @@ public class SolicitudController {
             @RequestParam(required = false) Integer categoriaId,
             @RequestParam(required = false) Integer prioridadId,
             @RequestParam(required = false) Integer responsableId,
-            @RequestParam(required = false) Boolean sinAsignar) {
+            @RequestParam(required = false) Boolean sinAsignar,
+            @RequestParam(required = false) Boolean reaperturaPendiente) {
         return ResponseEntity.ok(solicitudService.search(user, estado, texto, desde, hasta, categoriaId, prioridadId,
-                responsableId, sinAsignar));
+                responsableId, sinAsignar, reaperturaPendiente));
     }
 
     @GetMapping("/{id}")

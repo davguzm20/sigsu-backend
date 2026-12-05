@@ -7,6 +7,7 @@ import com.sigsu.backend.auth.entities.RolEnum;
 import com.sigsu.backend.auth.entities.UsuarioEntity;
 import com.sigsu.backend.auth.entities.UsuarioEntity_;
 import com.sigsu.backend.auth.repositories.UsuarioRepository;
+import com.sigsu.backend.calificaciones.entities.CalificacionEntity;
 import com.sigsu.backend.calificaciones.services.CalificacionService;
 import com.sigsu.backend.catalogos.entities.AreaEntity;
 import com.sigsu.backend.catalogos.entities.CategoriaEntity;
@@ -22,6 +23,9 @@ import com.sigsu.backend.common.exceptions.ResourceNotFoundException;
 import com.sigsu.backend.common.exceptions.SolicitudDuplicadaException;
 import com.sigsu.backend.common.time.Tiempo;
 import com.sigsu.backend.notificaciones.services.NotificacionService;
+import com.sigsu.backend.reaperturas.entities.EstadoReaperturaEnum;
+import com.sigsu.backend.reaperturas.entities.ReaperturaEntity;
+import com.sigsu.backend.reaperturas.entities.ReaperturaEntity_;
 import com.sigsu.backend.reaperturas.services.ReaperturaService;
 import com.sigsu.backend.sla.entities.PoliticaEntity;
 import com.sigsu.backend.sla.services.SlaService;
@@ -58,6 +62,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -265,22 +270,35 @@ public class SolicitudService {
                 .orElseThrow(() -> new ResourceNotFoundException(SOLICITUD_NOT_FOUND));
         checkAccess(solicitud, user);
 
-        return historialEstadoRepository.findBySolicitudIdOrderByCambiadoEnAsc(solicitudId).stream()
+        List<HistorialEstadoResponse> eventos = new ArrayList<>();
+        historialEstadoRepository.findBySolicitudIdOrderByCambiadoEnAsc(solicitudId).stream()
                 .map(HistorialEstadoResponse::from)
-                .toList();
+                .forEach(eventos::add);
+        asignacionRepository.findBySolicitudIdOrderByAsignadaEnAsc(solicitudId).stream()
+                .map(HistorialEstadoResponse::fromAsignacion)
+                .forEach(eventos::add);
+
+        eventos.sort(Comparator.comparing(HistorialEstadoResponse::getCambiadoEn,
+                Comparator.nullsLast(Comparator.naturalOrder())));
+
+        return eventos;
     }
 
     @Transactional(readOnly = true)
     public List<SolicitudResponse> search(UsuarioEntity user, EstadoSolicitudEnum estado, String texto, LocalDate desde,
                                           LocalDate hasta, Integer categoriaId, Integer prioridadId,
-                                          Integer responsableId, Boolean sinAsignar) {
+                                          Integer responsableId, Boolean sinAsignar, Boolean reaperturaPendiente) {
         Specification<SolicitudEntity> specification = buildSpecification(user, estado, texto, desde, hasta,
-                categoriaId, prioridadId, responsableId, sinAsignar);
+                categoriaId, prioridadId, responsableId, sinAsignar, reaperturaPendiente);
         List<SolicitudEntity> solicitudes = solicitudRepository.findAll(specification, CREATED_DESC);
+        List<Integer> ids = solicitudes.stream().map(SolicitudEntity::getId).toList();
         Map<Integer, AsignacionEntity> responsables = loadActiveAssignments(solicitudes);
+        Map<Integer, CalificacionEntity> calificaciones = calificacionService.vigentes(ids);
+        Map<Integer, Integer> reaperturas = reaperturaService.pendientes(ids);
 
         return solicitudes.stream()
-                .map(solicitud -> toResponse(solicitud, responsables.get(solicitud.getId())))
+                .map(solicitud -> toResponse(solicitud, responsables.get(solicitud.getId()),
+                        calificaciones.get(solicitud.getId()), reaperturas.get(solicitud.getId())))
                 .toList();
     }
 
@@ -405,13 +423,23 @@ public class SolicitudService {
     }
 
     private SolicitudResponse toResponse(SolicitudEntity solicitud, AsignacionEntity asignacion) {
+        return toResponse(solicitud, asignacion, calificacionService.vigente(solicitud.getId()),
+                reaperturaService.pendienteId(solicitud.getId()));
+    }
+
+    private SolicitudResponse toResponse(SolicitudEntity solicitud, AsignacionEntity asignacion,
+                                         CalificacionEntity calificacion, Integer reaperturaId) {
+        LocalDateTime limiteRevision = slaService.limiteEstado(solicitud);
+        LocalDateTime limiteResolucion = slaService.limiteResolucion(solicitud);
+
         return SolicitudResponse.from(
                 solicitud,
                 asignacion,
-                slaService.limiteEstado(solicitud),
-                slaService.limiteResolucion(solicitud),
-                calificacionService.vigente(solicitud.getId()),
-                reaperturaService.hayPendiente(solicitud.getId()));
+                limiteRevision,
+                limiteResolucion,
+                slaService.plazoIncumplido(solicitud, limiteRevision, limiteResolucion),
+                calificacion,
+                reaperturaId);
     }
 
     private AsignacionEntity activeAssignment(Integer solicitudId) {
@@ -447,7 +475,7 @@ public class SolicitudService {
     private Specification<SolicitudEntity> buildSpecification(UsuarioEntity user, EstadoSolicitudEnum estado, String texto,
                                                               LocalDate desde, LocalDate hasta, Integer categoriaId,
                                                               Integer prioridadId, Integer responsableId,
-                                                              Boolean sinAsignar) {
+                                                              Boolean sinAsignar, Boolean reaperturaPendiente) {
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(buildScope(user, root, criteriaBuilder, query));
@@ -476,6 +504,11 @@ public class SolicitudService {
             if (Boolean.TRUE.equals(sinAsignar)) {
                 predicates.add(criteriaBuilder.not(criteriaBuilder.exists(
                         buildActiveAssignment(query, criteriaBuilder, root, null))));
+            }
+            if (Boolean.TRUE.equals(reaperturaPendiente)) {
+                predicates.add(buildPendingReopening(query, criteriaBuilder, root));
+            } else if (Boolean.FALSE.equals(reaperturaPendiente)) {
+                predicates.add(criteriaBuilder.not(buildPendingReopening(query, criteriaBuilder, root)));
             }
 
             return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
@@ -508,6 +541,21 @@ public class SolicitudService {
         subquery.where(predicates.toArray(new Predicate[0]));
 
         return subquery;
+    }
+
+    private Predicate buildPendingReopening(CriteriaQuery<?> query, CriteriaBuilder criteriaBuilder,
+                                            Root<SolicitudEntity> solicitudRoot) {
+        Subquery<Integer> subquery = query.subquery(Integer.class);
+        Root<ReaperturaEntity> reapertura = subquery.from(ReaperturaEntity.class);
+
+        subquery.select(criteriaBuilder.literal(1));
+        subquery.where(
+                criteriaBuilder.equal(
+                        reapertura.get(ReaperturaEntity_.solicitud).get(SolicitudEntity_.id),
+                        solicitudRoot.get(SolicitudEntity_.id)),
+                criteriaBuilder.equal(reapertura.get(ReaperturaEntity_.estado), EstadoReaperturaEnum.PENDIENTE));
+
+        return criteriaBuilder.exists(subquery);
     }
 
     private Predicate buildTextFilter(String texto, Root<SolicitudEntity> root, CriteriaBuilder criteriaBuilder) {

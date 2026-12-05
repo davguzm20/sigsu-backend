@@ -1,0 +1,25 @@
+env:
+  contexts:
+    - name: sigsu
+      urls:
+        - http://app:8080
+  parameters:
+    failOnError: false
+    progressToStdout: true
+
+jobs:
+  - type: openapi
+    parameters:
+      apiUrl: http://app:8080/v3/api-docs
+
+  - type: passiveScan-wait
+
+  - type: activeScan
+    parameters:
+      context: sigsu
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: zap-authenticated.html

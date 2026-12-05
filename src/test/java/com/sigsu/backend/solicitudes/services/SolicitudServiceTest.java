@@ -41,6 +41,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -437,6 +438,94 @@ class SolicitudServiceTest {
         assertThatThrownBy(() -> solicitudService.findDetail(1, user(10, RolEnum.TECNICO)))
                 .isInstanceOf(ForbiddenException.class)
                 .hasMessage("No tiene permiso para consultar esta solicitud");
+    }
+
+    @Test
+    @DisplayName("UT-HIS-01 mezcla estados y asignaciones en orden cronológico")
+    void mergesStateAndAssignmentEvents() {
+        UsuarioEntity supervisor = user(3, RolEnum.SUPERVISOR);
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.EN_ATENCION);
+        HistorialEstadoEntity estadoUno = historial(solicitud, 1, supervisor,
+                LocalDateTime.of(2026, 11, 26, 10, 0), "Registro");
+        HistorialEstadoEntity estadoDos = historial(solicitud, 2, supervisor,
+                LocalDateTime.of(2026, 11, 26, 12, 0), "Atención");
+        AsignacionEntity asignacion = asignacion(solicitud, user(2, RolEnum.TECNICO), supervisor,
+                LocalDateTime.of(2026, 11, 26, 11, 0), null);
+
+        when(solicitudRepository.findById(1)).thenReturn(Optional.of(solicitud));
+        when(historialEstadoRepository.findBySolicitudIdOrderByCambiadoEnAsc(1))
+                .thenReturn(List.of(estadoUno, estadoDos));
+        when(asignacionRepository.findBySolicitudIdOrderByAsignadaEnAsc(1))
+                .thenReturn(List.of(asignacion));
+
+        var eventos = solicitudService.findHistorial(1, supervisor);
+
+        assertThat(eventos).extracting(evento -> evento.getTipo())
+                .containsExactly("ESTADO", "ASIGNACION", "ESTADO");
+    }
+
+    @Test
+    @DisplayName("UT-HIS-02 la asignación incluye técnico, supervisor y fechas")
+    void includesAssignmentDetails() {
+        UsuarioEntity supervisor = user(3, RolEnum.SUPERVISOR);
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.EN_ATENCION);
+        AsignacionEntity asignacion = asignacion(solicitud, user(2, RolEnum.TECNICO), supervisor,
+                LocalDateTime.of(2026, 11, 26, 11, 0), LocalDateTime.of(2026, 11, 27, 9, 0));
+
+        when(solicitudRepository.findById(1)).thenReturn(Optional.of(solicitud));
+        when(historialEstadoRepository.findBySolicitudIdOrderByCambiadoEnAsc(1)).thenReturn(List.of());
+        when(asignacionRepository.findBySolicitudIdOrderByAsignadaEnAsc(1)).thenReturn(List.of(asignacion));
+
+        var evento = solicitudService.findHistorial(1, supervisor).getFirst();
+
+        assertThat(evento.getTipo()).isEqualTo("ASIGNACION");
+        assertThat(evento.getTecnicoId()).isEqualTo(2);
+        assertThat(evento.getTecnicoNombre()).isEqualTo("Ana Perez");
+        assertThat(evento.getAsignadaEn()).isNotNull();
+        assertThat(evento.getFinalizadaEn()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("UT-HIS-03 una solicitud sin asignaciones solo muestra estados")
+    void showsOnlyStateEventsWithoutAssignments() {
+        UsuarioEntity supervisor = user(3, RolEnum.SUPERVISOR);
+        SolicitudEntity solicitud = solicitud(EstadoSolicitudEnum.REGISTRADA);
+        HistorialEstadoEntity estado = historial(solicitud, 1, supervisor,
+                LocalDateTime.of(2026, 11, 26, 10, 0), "Registro");
+
+        when(solicitudRepository.findById(1)).thenReturn(Optional.of(solicitud));
+        when(historialEstadoRepository.findBySolicitudIdOrderByCambiadoEnAsc(1)).thenReturn(List.of(estado));
+        when(asignacionRepository.findBySolicitudIdOrderByAsignadaEnAsc(1)).thenReturn(List.of());
+
+        var eventos = solicitudService.findHistorial(1, supervisor);
+
+        assertThat(eventos).hasSize(1);
+        assertThat(eventos.getFirst().getTipo()).isEqualTo("ESTADO");
+    }
+
+    private HistorialEstadoEntity historial(SolicitudEntity solicitud, Integer id, UsuarioEntity actor,
+                                             LocalDateTime cambiadoEn, String observacion) {
+        HistorialEstadoEntity historial = new HistorialEstadoEntity();
+        ReflectionTestUtils.setField(historial, "id", id);
+        historial.setSolicitud(solicitud);
+        historial.setEstadoOrigen(EstadoSolicitudEnum.REGISTRADA);
+        historial.setEstadoDestino(EstadoSolicitudEnum.EN_EVALUACION);
+        historial.setActor(actor);
+        historial.setCambiadoEn(cambiadoEn);
+        historial.setObservacion(observacion);
+        return historial;
+    }
+
+    private AsignacionEntity asignacion(SolicitudEntity solicitud, UsuarioEntity tecnico, UsuarioEntity supervisor,
+                                        LocalDateTime asignadaEn, LocalDateTime finalizadaEn) {
+        AsignacionEntity asignacion = new AsignacionEntity();
+        ReflectionTestUtils.setField(asignacion, "id", 9);
+        asignacion.setSolicitud(solicitud);
+        asignacion.setTecnico(tecnico);
+        asignacion.setSupervisor(supervisor);
+        asignacion.setAsignadaEn(asignadaEn);
+        asignacion.setFinalizadaEn(finalizadaEn);
+        return asignacion;
     }
 
     private void givenHistorySave() {

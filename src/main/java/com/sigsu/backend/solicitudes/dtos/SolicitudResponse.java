@@ -34,11 +34,13 @@ public class SolicitudResponse {
     private final String solucion;
     private final OffsetDateTime limiteRevision;
     private final OffsetDateTime limiteResolucion;
+    private final Boolean plazoIncumplido;
     private final String tipoCierre;
     private final Integer solicitudPrincipalId;
     private final String solicitudPrincipalCodigo;
     private final CalificacionItemResponse calificacion;
     private final Boolean reaperturaPendiente;
+    private final Integer reaperturaId;
     private final OffsetDateTime resueltaEn;
     private final OffsetDateTime cerradaEn;
     private final OffsetDateTime creadoEn;
@@ -49,8 +51,9 @@ public class SolicitudResponse {
                              Integer categoriaId, String categoriaNombre, Integer prioridadId, String prioridadNombre,
                              Integer areaId, String areaNombre, Integer responsableId, String responsableNombre,
                              String solucion, OffsetDateTime limiteRevision, OffsetDateTime limiteResolucion,
-                             String tipoCierre, Integer solicitudPrincipalId, String solicitudPrincipalCodigo,
-                             CalificacionItemResponse calificacion, Boolean reaperturaPendiente,
+                             Boolean plazoIncumplido, String tipoCierre, Integer solicitudPrincipalId,
+                             String solicitudPrincipalCodigo,
+                             CalificacionItemResponse calificacion, Boolean reaperturaPendiente, Integer reaperturaId,
                              OffsetDateTime resueltaEn, OffsetDateTime cerradaEn, OffsetDateTime creadoEn,
                              OffsetDateTime actualizadoEn) {
         this.id = id;
@@ -73,11 +76,13 @@ public class SolicitudResponse {
         this.solucion = solucion;
         this.limiteRevision = limiteRevision;
         this.limiteResolucion = limiteResolucion;
+        this.plazoIncumplido = plazoIncumplido;
         this.tipoCierre = tipoCierre;
         this.solicitudPrincipalId = solicitudPrincipalId;
         this.solicitudPrincipalCodigo = solicitudPrincipalCodigo;
         this.calificacion = calificacion;
         this.reaperturaPendiente = reaperturaPendiente;
+        this.reaperturaId = reaperturaId;
         this.resueltaEn = resueltaEn;
         this.cerradaEn = cerradaEn;
         this.creadoEn = creadoEn;
@@ -86,7 +91,9 @@ public class SolicitudResponse {
 
     public static SolicitudResponse from(SolicitudEntity solicitud, AsignacionEntity asignacion,
                                          LocalDateTime limiteRevision, LocalDateTime limiteResolucion,
-                                         CalificacionEntity calificacion, boolean reaperturaPendiente) {
+                                         boolean plazoIncumplido, CalificacionEntity calificacion,
+                                         Integer reaperturaId) {
+        boolean reaperturaPendiente = reaperturaId != null;
         CategoriaEntity categoria = solicitud.getCategoria();
         PrioridadEntity prioridad = solicitud.getPrioridad();
         AreaEntity area = solicitud.getArea();
@@ -114,11 +121,13 @@ public class SolicitudResponse {
                 solicitud.getSolucion(),
                 Tiempo.aLima(limiteRevision),
                 Tiempo.aLima(limiteResolucion),
+                plazoIncumplido,
                 solicitud.getTipoCierre() == null ? null : solicitud.getTipoCierre().name(),
                 principal == null ? null : principal.getId(),
                 principal == null ? null : principal.getCodigo(),
                 calificacion == null ? null : CalificacionItemResponse.from(calificacion),
                 reaperturaPendiente,
+                reaperturaId,
                 Tiempo.aLima(solicitud.getResueltaEn()),
                 Tiempo.aLima(solicitud.getCerradaEn()),
                 Tiempo.aLima(solicitud.getCreadoEn()),
@@ -205,6 +214,10 @@ public class SolicitudResponse {
         return limiteResolucion;
     }
 
+    public Boolean getPlazoIncumplido() {
+        return plazoIncumplido;
+    }
+
     public String getTipoCierre() {
         return tipoCierre;
     }
@@ -223,6 +236,10 @@ public class SolicitudResponse {
 
     public Boolean getReaperturaPendiente() {
         return reaperturaPendiente;
+    }
+
+    public Integer getReaperturaId() {
+        return reaperturaId;
     }
 
     public OffsetDateTime getResueltaEn() {

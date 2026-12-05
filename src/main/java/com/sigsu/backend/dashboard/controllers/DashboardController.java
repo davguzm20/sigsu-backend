@@ -2,6 +2,7 @@ package com.sigsu.backend.dashboard.controllers;
 
 import com.sigsu.backend.dashboard.dtos.DashboardResponse;
 import com.sigsu.backend.dashboard.services.DashboardService;
+import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +31,9 @@ public class DashboardController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             @RequestParam(required = false) Integer categoriaId,
-            @RequestParam(required = false) Integer prioridadId) {
-        return ResponseEntity.ok(dashboardService.build(desde, hasta, categoriaId, prioridadId));
+            @RequestParam(required = false) Integer prioridadId,
+            @RequestParam(required = false) EstadoSolicitudEnum estado,
+            @RequestParam(required = false) Integer responsableId) {
+        return ResponseEntity.ok(dashboardService.build(desde, hasta, categoriaId, prioridadId, estado, responsableId));
     }
 }
