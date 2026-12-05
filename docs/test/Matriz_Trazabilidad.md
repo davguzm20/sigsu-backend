@@ -50,7 +50,7 @@ Los casos existentes están en `Casos_Prueba.md`. Los nuevos se planificaron el 
 ## Estado
 
 - Los seis gaps del SRS están implementados y sus casos están en `Pasó` en `Casos_Prueba.md`.
-- La corrida del 4/12/2026 dejó 242 pruebas en verde.
+- La corrida del 4/12/2026 dejó 245 pruebas en verde.
 - Queda mapear una a una las 31 historias de usuario contra los casos funcionales.
 - Queda agregar la columna de RF y RN a cada fila de `Casos_Prueba.md`.
 - Queda registrar la evidencia de las pruebas de seguridad, SAST, DAST, carga y estrés cuando se ejecuten.
