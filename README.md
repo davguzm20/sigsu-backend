@@ -49,7 +49,7 @@ Documentación completa: [`docs/observability/README.md`](docs/observability/REA
 ./mvnw -B -Dtest='!*IntegrationTest' test
 ```
 
-- Casos y resultados: [`docs/test/Casos_Prueba.md`](docs/test/Casos_Prueba.md)
+- Plan y resultados: [`docs/test/Plan_Pruebas.md`](docs/test/Plan_Pruebas.md)
 - Pruebas de observabilidad: [`docs/test/Pruebas_Observabilidad.md`](docs/test/Pruebas_Observabilidad.md)
 - Contrato de API: [`docs/api/Endpoints.md`](docs/api/Endpoints.md)
 
