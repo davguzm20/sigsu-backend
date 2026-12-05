@@ -10,7 +10,7 @@ Plan de pruebas del backend de SIGSU, separado por tipo. Cada documento conserva
 | Funcionales | `Pruebas_Funcionales.md` | 34 | Listo |
 | Seguridad | `Pruebas_Seguridad.md` | 35 | Listo con salvedades |
 | SAST | `Pruebas_SAST.md` | 6 | Listo |
-| DAST | `Pruebas_DAST.md` | 6 | Parcial |
+| DAST | `Pruebas_DAST.md` | 6 | Parcial (2 bajos) |
 | Carga | `Pruebas_Carga.md` | 5 | Parcial |
 | Estrés | `Pruebas_Estres.md` | 5 | Pendiente |
 | Escenarios | `Pruebas_Escenarios.md` | 22 | Soporte |
@@ -23,7 +23,7 @@ Plan de pruebas del backend de SIGSU, separado por tipo. Cada documento conserva
 - Última corrida de CI en verde: `29274bc`.
 - La suite funcional, la de concurrencia, la de seguridad y el SAST están listas.
 - RF-048 y RN-020: el aviso de cambio de estado incluye el estado nuevo, con la migración `V7`.
-- El DAST baseline pasó con 0 fallos y 1 advertencia. El escaneo autenticado está en curso.
+- DAST baseline y autenticado de supervisor ejecutados: 0 altos, 0 medios, 2 bajos y 1 informativo. Falta el escaneo con token de solicitante.
 - La carga tiene el humo ejecutado; falta repetirlo con la optimización y correr la carga completa.
 - El estrés no se ha ejecutado.
 - Aceptación y pruebas de usuario corresponden al frontend.
@@ -32,4 +32,4 @@ Plan de pruebas del backend de SIGSU, separado por tipo. Cada documento conserva
 
 Se puede empezar por `Pruebas_Unitarias.md`, `Pruebas_API.md`, `Pruebas_Integracion.md`, `Pruebas_Funcionales.md`, `Pruebas_Seguridad.md` y `Pruebas_SAST.md`. Esas secciones ya tienen casos y resultados.
 
-Las secciones de `Pruebas_DAST.md`, `Pruebas_Carga.md` y `Pruebas_Estres.md` deben esperar los resultados finales. `Pruebas_Trazabilidad.md` sirve como índice de requisitos y `Pruebas_Datos.md` como catálogo de datos de entrada.
+`Pruebas_DAST.md` ya tiene el baseline y el escaneo autenticado de supervisor, con dos hallazgos bajos documentados. `Pruebas_Carga.md` y `Pruebas_Estres.md` deben esperar los resultados finales. `Pruebas_Trazabilidad.md` sirve como índice de requisitos y `Pruebas_Datos.md` como catálogo de datos de entrada.
