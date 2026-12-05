@@ -2,7 +2,7 @@
 
 Objetivo: verificar el flujo completo con Spring Boot, JPA y MySQL 8.4 en Testcontainers.
 
-Alcance: 61 pruebas de integración. Cubren persistencia, seguridad real, migraciones Flyway y los flujos de negocio.
+Alcance: 61 pruebas de integración base. Cubren persistencia, seguridad real, migraciones Flyway y los flujos de negocio. La rama de observabilidad agrega 6 pruebas de integración, para un total de 67.
 
 Fecha de ejecución: 5/12/2026. Resultado: 61 pruebas de integración, 0 fallos.
 

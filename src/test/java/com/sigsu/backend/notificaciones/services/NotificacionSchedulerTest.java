@@ -6,6 +6,7 @@ import com.sigsu.backend.auth.repositories.UsuarioRepository;
 import com.sigsu.backend.calificaciones.entities.RevisionEntity;
 import com.sigsu.backend.calificaciones.repositories.RevisionRepository;
 import com.sigsu.backend.notificaciones.entities.TipoEventoEnum;
+import com.sigsu.backend.observability.scheduler.SchedulerRunTracker;
 import com.sigsu.backend.sla.services.SlaService;
 import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
@@ -46,6 +47,9 @@ class NotificacionSchedulerTest {
 
     @Mock
     private NotificacionService notificacionService;
+
+    @Mock
+    private SchedulerRunTracker runTracker;
 
     @InjectMocks
     private NotificacionScheduler notificacionScheduler;

@@ -33,7 +33,7 @@ Fecha de ejecución: 4/12/2026. Resultado: 26 pruebas de API, 0 fallos.
 
 ## Sesión S13 (27/11/2026)
 
-Los grupos de API de la ERS 1.2 se ejecutaron en la corrida de 247 pruebas.
+Los grupos de API de la ERS 1.2 se ejecutaron en la corrida consolidada de 272 pruebas.
 
 ### API
 

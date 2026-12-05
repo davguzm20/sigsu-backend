@@ -78,7 +78,7 @@ class DashboardIntegrationTest extends IntegrationTestBase {
         inProgress.setPrioridad(medium);
         solicitudRepository.save(inProgress);
         assign(inProgress, techTwo, supervisor, null);
-        setCreatedAt(inProgress, LocalDateTime.now().minusMinutes(10));
+        setCreatedAt(inProgress, base.minusDays(7));
 
         SolicitudEntity registered = createSolicitud(solicitante, EstadoSolicitudEnum.REGISTRADA);
         registered.setCategoria(categoryB);

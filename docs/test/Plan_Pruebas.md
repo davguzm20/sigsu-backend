@@ -13,14 +13,16 @@ Plan de pruebas del backend de SIGSU, separado por tipo. Cada documento conserva
 | DAST | `Pruebas_DAST.md` | 6 | Listo (3 bajos) |
 | Carga | `Pruebas_Carga.md` | 5 | Listo con hallazgos |
 | Estrés | `Pruebas_Estres.md` | 5 | Listo con hallazgos |
-| Escenarios | `Pruebas_Escenarios.md` | 24 | Soporte |
+| Escenarios | `Pruebas_Escenarios.md` | 25 | Soporte |
+| Observabilidad | `Pruebas_Observabilidad.md` | 25 | Listo |
 | Datos | `Pruebas_Datos.md` | 30 | Soporte |
 | Trazabilidad | `Pruebas_Trazabilidad.md` | Requisitos | Soporte |
 
 ## Resumen
 
-- 247 pruebas automatizadas: 160 unitarias, 26 de API y 61 de integración.
-- Última corrida de CI en verde: `edf342d`.
+- 272 pruebas automatizadas: 179 unitarias, 26 de API y 67 de integración.
+- La base de `develop` aporta 247 pruebas; la rama de observabilidad añade 25 (19 unitarias/API y 6 de integración).
+- Última corrida local en verde: rama `f/observabilidad`, merge de `develop` del 04/12/2026.
 - La suite funcional, la de concurrencia, la de seguridad y el SAST están listas.
 - RF-048 y RN-020: el aviso de cambio de estado incluye el estado nuevo, con la migración `V7`.
 - DAST baseline y autenticados de supervisor y solicitante ejecutados: 0 altos, 0 medios, 3 bajos y 1 informativo.

@@ -51,9 +51,9 @@ $RECYCLE.BIN/
 .env.*
 !.env.example
 
-### DAST ###
-scripts/dast/zap/
-
 ### Observabilidad ###
 logs/*
 !logs/.gitkeep
+
+### DAST ###
+scripts/dast/zap/
