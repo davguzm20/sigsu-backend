@@ -1,6 +1,7 @@
 package com.sigsu.backend.notificaciones.entities;
 
 import com.sigsu.backend.auth.entities.UsuarioEntity;
+import com.sigsu.backend.solicitudes.entities.EstadoSolicitudEnum;
 import com.sigsu.backend.solicitudes.entities.SolicitudEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -41,6 +42,10 @@ public class NotificacionEntity {
     @Column(name = "tipo_evento", nullable = false, length = 40)
     private TipoEventoEnum tipoEvento;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado", length = 20)
+    private EstadoSolicitudEnum estado;
+
     @Column(name = "leida", nullable = false)
     private Boolean leida = false;
 
@@ -77,6 +82,14 @@ public class NotificacionEntity {
 
     public void setTipoEvento(TipoEventoEnum tipoEvento) {
         this.tipoEvento = tipoEvento;
+    }
+
+    public EstadoSolicitudEnum getEstado() {
+        return estado;
+    }
+
+    public void setEstado(EstadoSolicitudEnum estado) {
+        this.estado = estado;
     }
 
     public Boolean getLeida() {

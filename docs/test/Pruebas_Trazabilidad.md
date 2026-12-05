@@ -17,6 +17,7 @@ Los casos existentes están en `Pruebas_Unitarias.md`, `Pruebas_API.md` y `Prueb
 | RF-044 | UT-DUP-07, UT-DUP-11, UT-DUP-12, INT-36, INT-44 | Confirmación manual de duplicados con distinta redacción y misma categoría |
 | RF-045 | UT-REA-08, UT-REA-09, WorkflowIntegrationTest, FUN-13 | Id y filtro de reapertura pendiente |
 | RF-028 | UT-DSH-10, DashboardServiceTest, DashboardIntegrationTest, FUN-15 | Indicador de duplicadas separado |
+| RF-048 y RN-020 | UT-NOT-13, INT-45 | Aviso de cambio de estado con el estado nuevo |
 
 ## Cobertura por bloque
 
@@ -31,7 +32,7 @@ Los casos existentes están en `Pruebas_Unitarias.md`, `Pruebas_API.md` y `Prueb
 | RF-027 a RF-035 | UT-DSH-01 a UT-DSH-10, INT-08, INT-26, FUN-15, FUN-29, UT-DSH-07 a UT-DSH-09, INT-41, API-31 |
 | RF-036 a RF-041 | UT-USR, UT-CAT, API-05, API-08, API-11, API-12, FUN-26, FUN-27, SEG-04 |
 | RF-042 a RF-045 | UT-SLA, UT-POL, UT-FER, UT-REA, INT-21 a INT-25, INT-32 a INT-35, FUN-13, FUN-14 |
-| RF-046 a RF-051 | UT-CAL, UT-REV, UT-NOT, INT-27 a INT-31, INT-39, FUN-10, FUN-11, FUN-12, FUN-16 |
+| RF-046 a RF-051 | UT-CAL, UT-REV, UT-NOT, UT-NOT-13, INT-27 a INT-31, INT-39, INT-45, FUN-10, FUN-11, FUN-12, FUN-16 |
 | RF-052 | FUN-04, INT-17 a INT-20, SEG-14 |
 | RF-053 | FUN-01, INT-15, INT-16, API-21, SEG-14 |
 
@@ -50,7 +51,7 @@ Los casos existentes están en `Pruebas_Unitarias.md`, `Pruebas_API.md` y `Prueb
 ## Estado
 
 - Los seis gaps del SRS están implementados y sus casos están en `Pasó` en los tres documentos de pruebas técnicas.
-- La corrida del 4/12/2026 dejó 245 pruebas en verde.
+- La corrida del 5/12/2026 dejó 247 pruebas en verde.
 - Queda mapear una a una las 31 historias de usuario contra los casos funcionales.
 - Queda agregar la columna de RF y RN a cada fila de los casos técnicos.
 - Queda registrar la evidencia de las pruebas de seguridad, SAST, DAST, carga y estrés cuando se ejecuten.

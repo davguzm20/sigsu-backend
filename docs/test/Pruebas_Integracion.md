@@ -2,9 +2,9 @@
 
 Objetivo: verificar el flujo completo con Spring Boot, JPA y MySQL 8.4 en Testcontainers.
 
-Alcance: 60 pruebas de integración. Cubren persistencia, seguridad real, migraciones Flyway y los flujos de negocio.
+Alcance: 61 pruebas de integración. Cubren persistencia, seguridad real, migraciones Flyway y los flujos de negocio.
 
-Fecha de ejecución: 4/12/2026. Resultado: 60 pruebas de integración, 0 fallos.
+Fecha de ejecución: 5/12/2026. Resultado: 61 pruebas de integración, 0 fallos.
 
 ## Integración
 
@@ -20,12 +20,12 @@ Fecha de ejecución: 4/12/2026. Resultado: 60 pruebas de integración, 0 fallos.
 | INT-08 | Dashboard con datos reales | Verificar los nueve indicadores con datos persistidos. | Solicitudes en distintos estados, categorías, prioridades y responsables. | El dashboard devuelve los nueve indicadores con sus valores. | Pasó |
 | INT-09 | Subida válida a Cloudinary | Verificar la subida de una evidencia válida. | `POST /api/solicitudes/{id}/evidencias`; PNG válido; almacenamiento simulado. | La subida devuelve una URL dentro de `sigsu/evidencias`. | Pasó |
 | INT-10 | PNG falso en Cloudinary | Verificar el rechazo de un archivo que no es una imagen. | `POST /api/solicitudes/{id}/evidencias`; `falso.png` con texto; almacenamiento simulado. | El sistema rechaza el PNG falso y no guarda la evidencia (502). | Pasó |
-| INT-11 | Migraciones Flyway | Verificar que las migraciones se aplican sobre una base vacía. | Base MySQL 8.4 vacía; migraciones `V1` a `V6`. | Flyway aplica V1 a V6 sobre una base vacía y Hibernate valida el esquema. | Pasó |
+| INT-11 | Migraciones Flyway | Verificar que las migraciones se aplican sobre una base vacía. | Base MySQL 8.4 vacía; migraciones `V1` a `V7`. | Flyway aplica V1 a V7 sobre una base vacía y Hibernate valida el esquema. | Pasó |
 | INT-12 | Filtro JWT con seguridad real | Verificar el filtro JWT con la cadena de seguridad completa. | `GET /api/auth/perfil` con token válido y con token inválido. | El token válido autentica la petición y el inválido responde 401. | Pasó |
 
 ## Sesión S13 (27/11/2026)
 
-Los grupos de integración de la ERS 1.2 se ejecutaron en la corrida de 245 pruebas.
+Los grupos de integración de la ERS 1.2 se ejecutaron en la corrida de 247 pruebas.
 
 ### Plazos, políticas y calendario
 
@@ -99,3 +99,9 @@ Los grupos de integración de la ERS 1.2 se ejecutaron en la corrida de 245 prue
 | ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
 |---|---|---|---|---|---|
 | INT-43 | Autor por API | Verificar el historial de calificación con datos persistidos. | `GET /api/solicitudes/{id}/calificacion`; token del dueño y del supervisor. | El historial devuelve el autor en cada entrada. | Pasó |
+
+### Notificaciones de estado (RF-048 y RN-020)
+
+| ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
+|---|---|---|---|---|---|
+| INT-45 | Aviso con el estado nuevo | Verificar el mensaje de cambio de estado con la cadena completa. | `PUT /api/solicitudes/{id}/estado` a `EN_EVALUACION`; consulta de `GET /api/notificaciones` con el solicitante. | El aviso es `CAMBIO_ESTADO` y el mensaje dice que la solicitud pasó a `En evaluación`. | Pasó |

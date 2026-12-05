@@ -273,6 +273,28 @@ class WorkflowIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("INT-45 el aviso de cambio de estado incluye el estado nuevo")
+    void notificationIncludesTheNewState() throws Exception {
+        UsuarioEntity supervisor = createUser("sup-not", RolEnum.SUPERVISOR);
+        UsuarioEntity solicitante = createUser("sol-not", RolEnum.SOLICITANTE);
+        SolicitudEntity solicitud = createSolicitud(solicitante, EstadoSolicitudEnum.REGISTRADA);
+
+        mockMvc.perform(put("/api/solicitudes/" + solicitud.getId() + "/estado")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(supervisor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"estado\":\"EN_EVALUACION\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("EN_EVALUACION"));
+
+        mockMvc.perform(get("/api/notificaciones")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(solicitante)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].tipoEvento").value("CAMBIO_ESTADO"))
+                .andExpect(jsonPath("$[0].mensaje")
+                        .value("La solicitud " + solicitud.getCodigo() + " pasó a En evaluación"));
+    }
+
+    @Test
     @DisplayName("INT-36 el supervisor confirma la duplicada y el dashboard la excluye")
     void confirmsDuplicateAndExcludesIt() throws Exception {
         UsuarioEntity supervisor = createUser("sup", RolEnum.SUPERVISOR);

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -105,7 +106,20 @@ class NotificacionServiceTest {
 
         notificacionService.notificarEstado(solicitud, EstadoSolicitudEnum.EN_EVALUACION, "15");
 
-        verify(notificacionRepository).save(any(NotificacionEntity.class));
+        ArgumentCaptor<NotificacionEntity> captor = ArgumentCaptor.forClass(NotificacionEntity.class);
+        verify(notificacionRepository).save(captor.capture());
+        assertThat(captor.getValue().getEstado()).isEqualTo(EstadoSolicitudEnum.EN_EVALUACION);
+    }
+
+    @Test
+    @DisplayName("UT-NOT-13 el aviso de cambio de estado incluye el estado nuevo")
+    void includesTheNewStateInTheMessage() {
+        UsuarioEntity user = user(1, RolEnum.SOLICITANTE);
+        NotificacionEntity notificacion = notificacion(user, TipoEventoEnum.CAMBIO_ESTADO);
+        notificacion.setEstado(EstadoSolicitudEnum.EN_ATENCION);
+
+        assertThat(NotificacionResponse.from(notificacion).getMensaje())
+                .isEqualTo("La solicitud SOL-2026-000001 pasó a En atención");
     }
 
     @Test

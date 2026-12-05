@@ -129,7 +129,7 @@ Fecha de ejecución: 4/12/2026. Resultado: 159 pruebas unitarias, 0 fallos.
 
 ## Sesión S13 (27/11/2026)
 
-La implementación de la ERS 1.2 agregó los siguientes grupos. Todos se ejecutaron en la corrida de 245 pruebas.
+La implementación de la ERS 1.2 agregó los siguientes grupos. Todos se ejecutaron en la corrida de 247 pruebas.
 
 ### Plazos, políticas y calendario
 
@@ -184,6 +184,12 @@ Todos los casos de esta sección están en `Pasó`.
 | UT-REV-09 | Aviso idempotente | Verificar que dos ejecuciones no duplican el aviso. | Misma revisión vencida; dos ejecuciones consecutivas del scheduler. | Existe un solo aviso por supervisor y revisión. | Pasó |
 | UT-NOT-11 | Contenido del aviso | Verificar el tipo y el mensaje del aviso de revisión vencida. | Aviso generado por UT-REV-07. | El tipo es `REVISION_VENCIDA` y el mensaje identifica la solicitud y la revisión vencida. | Pasó |
 | UT-NOT-12 | Destinatarios del aviso | Verificar que solo los supervisores reciben el aviso. | Revisión vencida; solicitante, técnico, supervisor y administrador. | Solo los supervisores activos reciben el aviso. | Pasó |
+
+### Notificaciones de estado (RF-048 y RN-020)
+
+| ID | Título | Objetivo | Datos de entrada | Resultado esperado | Estado |
+|---|---|---|---|---|---|
+| UT-NOT-13 | Aviso con el estado nuevo | Verificar que el mensaje de cambio de estado nombra el estado de destino. | Aviso `CAMBIO_ESTADO` de la solicitud `SOL-2026-000001` con estado `EN_ATENCION`. | El mensaje es `La solicitud SOL-2026-000001 pasó a En atención`. | Pasó |
 
 ### Historial de asignaciones (RF-022)
 

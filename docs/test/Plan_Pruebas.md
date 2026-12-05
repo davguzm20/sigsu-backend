@@ -1,12 +1,12 @@
-# Pruebas de SIGSU
+# Plan de pruebas
 
-Este directorio reúne las pruebas del backend separadas por tipo. Cada documento conserva el mismo formato de tabla: ID, título, objetivo, datos de entrada, resultado esperado y estado.
+Plan de pruebas del backend de SIGSU, separado por tipo. Cada documento conserva el mismo formato de tabla: ID, título, objetivo, datos de entrada, resultado esperado y estado.
 
 | Tipo | Documento | Casos | Estado |
 |---|---|---|---|
-| Unitarias | `Pruebas_Unitarias.md` | 159 | Listo |
+| Unitarias | `Pruebas_Unitarias.md` | 160 | Listo |
 | API | `Pruebas_API.md` | 26 | Listo |
-| Integración | `Pruebas_Integracion.md` | 60 | Listo |
+| Integración | `Pruebas_Integracion.md` | 61 | Listo |
 | Funcionales | `Pruebas_Funcionales.md` | 34 | Listo |
 | Seguridad | `Pruebas_Seguridad.md` | 35 | Listo con salvedades |
 | SAST | `Pruebas_SAST.md` | 6 | Listo |
@@ -19,9 +19,10 @@ Este directorio reúne las pruebas del backend separadas por tipo. Cada document
 
 ## Resumen
 
-- 245 pruebas automatizadas: 159 unitarias, 26 de API y 60 de integración.
+- 247 pruebas automatizadas: 160 unitarias, 26 de API y 61 de integración.
 - Última corrida de CI en verde: `29274bc`.
 - La suite funcional, la de concurrencia, la de seguridad y el SAST están listas.
+- RF-048 y RN-020: el aviso de cambio de estado incluye el estado nuevo, con la migración `V7`.
 - El DAST baseline pasó con 0 fallos y 1 advertencia. El escaneo autenticado está en curso.
 - La carga tiene el humo ejecutado; falta repetirlo con la optimización y correr la carga completa.
 - El estrés no se ha ejecutado.

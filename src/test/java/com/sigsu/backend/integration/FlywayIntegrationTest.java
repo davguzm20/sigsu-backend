@@ -16,13 +16,13 @@ class FlywayIntegrationTest extends IntegrationTestBase {
     private Flyway flyway;
 
     @Test
-    @DisplayName("INT-11 Flyway aplica V1 a V6 sobre una base vacía")
+    @DisplayName("INT-11 Flyway aplica V1 a V7 sobre una base vacía")
     void appliesMigrationsOnAnEmptyDatabase() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("6");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("7");
         assertThat(Arrays.stream(flyway.info().applied())
                 .map(info -> info.getVersion().getVersion())
                 .toList())
-                .containsExactly("1", "2", "3", "4", "5", "6");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7");
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(jdbcTemplate.queryForList("SHOW TABLES", String.class))
                 .contains("areas", "categorias", "prioridades", "usuarios", "solicitudes", "asignaciones",
