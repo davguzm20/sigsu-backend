@@ -13,8 +13,8 @@ Plan de pruebas del backend de SIGSU, separado por tipo. Cada documento conserva
 | DAST | `Pruebas_DAST.md` | 6 | Parcial (2 bajos) |
 | Carga | `Pruebas_Carga.md` | 5 | Parcial |
 | Estrés | `Pruebas_Estres.md` | 5 | Pendiente |
-| Escenarios | `Pruebas_Escenarios.md` | 22 | Soporte |
-| Datos | `Pruebas_Datos.md` | 28 | Soporte |
+| Escenarios | `Pruebas_Escenarios.md` | 24 | Soporte |
+| Datos | `Pruebas_Datos.md` | 30 | Soporte |
 | Trazabilidad | `Pruebas_Trazabilidad.md` | Requisitos | Soporte |
 
 ## Resumen
