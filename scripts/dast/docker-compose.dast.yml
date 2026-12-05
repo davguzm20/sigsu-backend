@@ -69,6 +69,7 @@ services:
 
   auth:
     image: curlimages/curl:8.10.1
+    user: "0:0"
     depends_on:
       seed:
         condition: service_completed_successfully
