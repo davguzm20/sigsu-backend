@@ -14,5 +14,7 @@ docker compose -f docker-compose.dast.yml run --rm seed
 docker compose -f docker-compose.dast.yml run --rm --no-deps zap-baseline
 docker compose -f docker-compose.dast.yml run --rm --no-deps auth
 docker compose -f docker-compose.dast.yml run --rm --no-deps zap-auth
+docker compose -f docker-compose.dast.yml run --rm --no-deps auth-solicitante
+docker compose -f docker-compose.dast.yml run --rm --no-deps zap-auth-solicitante
 
 echo "Reportes en $(pwd)/zap"
