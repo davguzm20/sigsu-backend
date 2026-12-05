@@ -85,6 +85,24 @@ services:
         test -n "$$TOKEN"
         printf '%s' "$$TOKEN" > /zap/token
 
+  auth-solicitante:
+    image: curlimages/curl:8.10.1
+    user: "0:0"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    volumes:
+      - ./zap:/zap:rw
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        TOKEN=$$(curl -s -X POST http://app:8080/api/auth/login \
+          -H 'Content-Type: application/json' \
+          -d '{"correo":"solicitante@sigsu.local","contrasena":"secreta123"}' \
+          | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+        test -n "$$TOKEN"
+        printf '%s' "$$TOKEN" > /zap/token-solicitante
+
   zap-baseline:
     image: zaproxy/zap-stable:latest
     depends_on:
@@ -119,6 +137,27 @@ services:
       - |
         TOKEN=$$(cat /zap/wrk/token)
         zap.sh -cmd -autorun /zap/wrk/zap-authenticated.yaml \
+          -config 'replacer.full_list(0).description=auth' \
+          -config 'replacer.full_list(0).enabled=true' \
+          -config 'replacer.full_list(0).matchtype=REQ_HEADER' \
+          -config 'replacer.full_list(0).matchstr=Authorization' \
+          -config "replacer.full_list(0).replacement=Bearer $$TOKEN"
+
+  zap-auth-solicitante:
+    image: zaproxy/zap-stable:latest
+    depends_on:
+      auth-solicitante:
+        condition: service_completed_successfully
+      app:
+        condition: service_started
+    volumes:
+      - ./zap:/zap/wrk:rw
+      - ./zap-authenticated-solicitante.yaml:/zap/wrk/zap-authenticated-solicitante.yaml:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        TOKEN=$$(cat /zap/wrk/token-solicitante)
+        zap.sh -cmd -autorun /zap/wrk/zap-authenticated-solicitante.yaml \
           -config 'replacer.full_list(0).description=auth' \
           -config 'replacer.full_list(0).enabled=true' \
           -config 'replacer.full_list(0).matchtype=REQ_HEADER' \
